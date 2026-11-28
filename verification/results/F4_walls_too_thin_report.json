@@ -1,0 +1,306 @@
+{
+  "enclosure_file": "verification/cases/F4_walls_too_thin/enclosure.step",
+  "lid_file": "verification/cases/F4_walls_too_thin/lid.step",
+  "board_file": "../pixolid-demo-outputs/reference-models/raspberry-pi-4.step",
+  "input_format": "step",
+  "placement": {
+    "method": "screw-hole pattern",
+    "rotation_deg": 0,
+    "translation_mm": [
+      -42.5,
+      -28.0,
+      -7.5
+    ],
+    "board_rests_on_support": true,
+    "board_inside_case": true,
+    "candidates_tried": [
+      {
+        "method": "screw-hole pattern",
+        "rotation_deg": 0,
+        "inside_case": true,
+        "collision_mm3": 1.076577
+      },
+      {
+        "method": "screw-hole pattern",
+        "rotation_deg": 180,
+        "inside_case": false,
+        "collision_mm3": 0
+      }
+    ]
+  },
+  "enclosure_geometry": {
+    "geometry_valid": true,
+    "solid_count": 1,
+    "expected_solids": 1,
+    "all_solids_valid": true,
+    "positive_volume": true,
+    "total_volume_mm3": 6896.773927
+  },
+  "fit": {
+    "collision_volume_mm3": 1.076577,
+    "collision_free": false,
+    "colliding_parts": [
+      {
+        "board_solid": 94,
+        "part": "USB 2.0 / 3.0 (lower pair)",
+        "overlap_mm3": 0.813,
+        "at_mm": [
+          45.2,
+          -25.5,
+          8.1
+        ]
+      },
+      {
+        "board_solid": 84,
+        "part": "Ethernet",
+        "overlap_mm3": 0.264,
+        "at_mm": [
+          45.2,
+          25.4,
+          6.9
+        ]
+      }
+    ]
+  },
+  "mounting_holes": {
+    "verifiable": true,
+    "passed": true,
+    "max_deviation_mm": 0.0,
+    "tolerance_mm": 0.3,
+    "holes": [
+      {
+        "board_hole_mm": [
+          -39.0,
+          -24.5
+        ],
+        "enclosure_hole_mm": [
+          -39.0,
+          -24.5
+        ],
+        "deviation_mm": 0.0
+      },
+      {
+        "board_hole_mm": [
+          -39.0,
+          24.5
+        ],
+        "enclosure_hole_mm": [
+          -39.0,
+          24.5
+        ],
+        "deviation_mm": 0.0
+      },
+      {
+        "board_hole_mm": [
+          19.0,
+          -24.5
+        ],
+        "enclosure_hole_mm": [
+          19.0,
+          -24.5
+        ],
+        "deviation_mm": 0.0
+      },
+      {
+        "board_hole_mm": [
+          19.0,
+          24.5
+        ],
+        "enclosure_hole_mm": [
+          19.0,
+          24.5
+        ],
+        "deviation_mm": 0.0
+      }
+    ]
+  },
+  "connector_access": [
+    {
+      "connector": "Ethernet",
+      "side_on_board": "x+",
+      "blocked_volume_mm3": 0.846,
+      "accessible": false
+    },
+    {
+      "connector": "USB 2.0 / 3.0 (lower pair)",
+      "side_on_board": "x+",
+      "blocked_volume_mm3": 2.87,
+      "accessible": false
+    },
+    {
+      "connector": "USB 2.0 / 3.0 (upper pair)",
+      "side_on_board": "x+",
+      "blocked_volume_mm3": 0,
+      "accessible": true
+    },
+    {
+      "connector": "USB-C power",
+      "side_on_board": "y-",
+      "blocked_volume_mm3": 0,
+      "accessible": true
+    },
+    {
+      "connector": "micro-HDMI 0",
+      "side_on_board": "y-",
+      "blocked_volume_mm3": 0,
+      "accessible": true
+    },
+    {
+      "connector": "micro-HDMI 1",
+      "side_on_board": "y-",
+      "blocked_volume_mm3": 0,
+      "accessible": true
+    },
+    {
+      "connector": "audio jack",
+      "side_on_board": "y-",
+      "blocked_volume_mm3": 0,
+      "accessible": true
+    }
+  ],
+  "lid": {
+    "geometry_valid": true,
+    "lid_board_collision_mm3": 0,
+    "lid_enclosure_collision_mm3": 0,
+    "collision_free": true,
+    "fasteners_verifiable": true,
+    "fasteners_aligned": true,
+    "lid_hole_count": 4,
+    "lid_holes": [
+      {
+        "lid_hole_mm": [
+          -46.1,
+          -27.6
+        ],
+        "deviation_mm": 0.0
+      },
+      {
+        "lid_hole_mm": [
+          46.1,
+          -27.6
+        ],
+        "deviation_mm": 0.0
+      },
+      {
+        "lid_hole_mm": [
+          -46.1,
+          27.6
+        ],
+        "deviation_mm": 0.0
+      },
+      {
+        "lid_hole_mm": [
+          46.1,
+          27.6
+        ],
+        "deviation_mm": 0.0
+      }
+    ],
+    "tolerance_mm": 0.3
+  },
+  "manufacturability": {
+    "watertight": true,
+    "body_count": 1,
+    "min_side_wall_mm": 0.6,
+    "min_floor_mm": 0.6,
+    "min_wall_mm": 0.6,
+    "board_to_wall_clearance_mm": {
+      "x-": 1.0,
+      "x+": 1.0,
+      "y-": 1.0,
+      "y+": 1.0
+    },
+    "min_clearance_mm": 1.0,
+    "bridges_above_openings": [
+      {
+        "connector": "Ethernet",
+        "bridge_mm": 3.0
+      },
+      {
+        "connector": "USB 2.0 / 3.0 (lower pair)",
+        "bridge_mm": null,
+        "note": "opening runs to the top edge (no bridge)"
+      },
+      {
+        "connector": "USB 2.0 / 3.0 (upper pair)",
+        "bridge_mm": null,
+        "note": "opening runs to the top edge (no bridge)"
+      },
+      {
+        "connector": "USB-C power",
+        "bridge_mm": 13.3
+      },
+      {
+        "connector": "micro-HDMI 0",
+        "bridge_mm": 13.5
+      },
+      {
+        "connector": "micro-HDMI 1",
+        "bridge_mm": 13.5
+      },
+      {
+        "connector": "audio jack",
+        "bridge_mm": 10.5
+      }
+    ],
+    "size_mm": [
+      97.2,
+      60.2,
+      22.2
+    ],
+    "fits_build_volume": true,
+    "overhang_area_mm2": 90.9
+  },
+  "rules": {
+    "collision_tolerance_mm3": 0.01,
+    "hole_alignment_tolerance_mm": 0.3,
+    "lid_hole_tolerance_mm": 0.3,
+    "wall_fail_below_mm": 0.8,
+    "wall_warn_below_mm": 1.2,
+    "clearance_fail_below_mm": 0.3,
+    "clearance_warn_below_mm": 1.0,
+    "bridge_fail_below_mm": 1.2,
+    "build_volume_mm": [
+      220.0,
+      220.0,
+      250.0
+    ],
+    "overhang_angle_deg": 45.0
+  },
+  "runtime_s": 1.8,
+  "findings": [
+    {
+      "level": "fail",
+      "check": "Collision",
+      "text": "Board overlaps the enclosure by 1.076577 mm\u00b3 (Ethernet, USB 2.0 / 3.0 (lower pair))."
+    },
+    {
+      "level": "fail",
+      "check": "Connector access",
+      "text": "Ethernet is blocked (0.846 mm\u00b3 in the way)."
+    },
+    {
+      "level": "fail",
+      "check": "Connector access",
+      "text": "USB 2.0 / 3.0 (lower pair) is blocked (2.87 mm\u00b3 in the way)."
+    },
+    {
+      "level": "fail",
+      "check": "Wall thickness",
+      "text": "Thinnest wall is 0.6 mm (minimum 0.8 mm)."
+    },
+    {
+      "level": "warn",
+      "check": "Overhangs",
+      "text": "90.9 mm\u00b2 of downward-facing surface needs bridging or supports when printed upright."
+    }
+  ],
+  "verdict": "fail",
+  "not_checked": [
+    "Physical print: printer calibration, slicer settings and print orientation change real tolerances.",
+    "Screw threads, screw length and tightening torque.",
+    "Whether a real plug fits around the connector (only the connector face is checked).",
+    "Heat, airflow, cables inside the case.",
+    "Board placement assumes the case stands upright and the board lies flat on its supports."
+  ]
+}
