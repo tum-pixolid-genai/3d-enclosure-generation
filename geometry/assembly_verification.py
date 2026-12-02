@@ -484,10 +484,14 @@ def run_assembly_check(step_path, export_dir=None, volume_tolerance_mm3=0.01):
 
 def suggest_port_cutouts(
     board, dimensions, wall_thickness_mm=2.0,
-    clearance_mm=0.5, min_overlap_mm3=0.01
+    clearance_mm=0.5, min_overlap_mm3=0.01,
+    port_proximity_mm=0.6
 ):
     if clearance_mm < 0:
         raise ValueError("clearance_mm must be nonnegative")
+
+    if port_proximity_mm < 0:
+        raise ValueError("port_proximity_mm must be nonnegative")
 
     hw = dimensions["outer_width_mm"] / 2
     hl = dimensions["outer_length_mm"] / 2
@@ -518,10 +522,10 @@ def suggest_port_cutouts(
                 else (bb.ymin, bb.ymax)
             )
 
-            if outer > 0 and not (bounds[1] > inner and bounds[0] < outer):
+            if outer > 0 and not (bounds[1] >= inner - port_proximity_mm and bounds[0] < outer):
                 continue
 
-            if outer < 0 and not (bounds[0] < inner and bounds[1] > outer):
+            if outer < 0 and not (bounds[0] <= inner + port_proximity_mm and bounds[1] > outer):
                 continue
 
             if axis == "x":
