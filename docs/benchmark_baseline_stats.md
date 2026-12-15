@@ -206,3 +206,25 @@ and BM-PI4-048 and BM-PI4-050 were unsupported in both runs.
 
 Raw data are in the [25 Nov rerun CSV](../stats/backend_qwen_pi4_regression_results.csv)
 and the [23 Nov original CSV](../stats/backend_qwen_results.csv).
+
+## Paraphrase run (15 Dec 2026)
+
+Why: the 50 original Pi 4 tasks use the sentence patterns of the Agent's own design spec, and Qwen read all 46 standard tasks correctly (ceiling). `benchmark/paraphrase_tasks.json` has 30 new Pi 4 tasks that say the same things in other words: 26 standard requests (lid, wall thickness, ports, wall-mount holes) and 4 clarification requests. The expected values were drafted with Claude's help and have not been reviewed by a second person.
+
+Setup: backend of `integration/pi4-assembly` (503e2a7), `PIXOLID_TEXT_AGENT=llm`, `qwen3:4b-instruct` via Ollama on a MacBook, `POST /design`. Three runs over the 30 tasks (`stats/paraphrase_qwen_run1.csv`, `run2`, `run3`; run3 adds columns with what the system read next to what was expected). The statuses were the same in all three runs. Counting the runs as repetitions would overstate the sample: there are 30 tasks, not 90.
+
+| Measure (26 standard tasks) | Result |
+| --- | --- |
+| Backend said "done" (`generated*`) | 0/26 |
+| Design spec equals expected | 6/26 = 23.1% (95% CI 11.0-42.1%), against 46/46 on the original tasks |
+| Clarification tasks (4): asked a question | 2/4 (conflicting lids and missing board were asked; vague wall thickness and the unsupported side "top" were not) |
+| Clarification tasks (4): nothing generated | 4/4 |
+
+What the 20 mismatches look like (read from run3, one primary cause per task):
+- Lid wording not recognised (lid read as `unspecified`): 11 tasks. Recognised: the literal words "screwed", "snap-fit", "removable", "no lid". Not recognised: "fixed by screws", "held on with screws", "screw-on", "secured with screws", "cover snaps on", "snap-on lid", "lid I can take off", "lid that lifts off".
+- Other fields: 4 tasks. "walls exactly 2 mm" lost the wall thickness (the assignment test 2 with "exactly 2 mm" did the same; two cases only), "Ethernet port accessible through the back wall" and "open the front wall for USB" lost the side, "two holes so I can hang it on a wall" and "four mounting holes for the wall" gave 0 holes ("wall-mount hole" worked).
+- Board written as "Pi 4" (without "Raspberry"): 5 tasks were read correctly but answered `needs_clarification` ("Which exact supported board should this enclosure fit?"). All 8 tasks that wrote "Pi 4" were asked, none of the 18 that wrote "Raspberry Pi 4". This was an uncontrolled difference in the task wording (my mistake), so it was tested separately.
+
+Follow-up (`benchmark/paraphrase_followup_tasks.json`, `stats/paraphrase_followup_run1.csv`): the 8 "Pi 4" tasks re-sent as "Raspberry Pi 4", otherwise identical. Asked for the board: 8/8 before, 0/8 after. Spec equals expected: 0/8 before, 5/8 after. The remaining 3 are lid wording. Replacing those 8 results gives 11/26 for the paraphrase set; this number combines two runs and is not one run.
+
+Limits: one model, one machine, temperature 0 (repeat runs do not give independent samples), tasks and expected values written by one person with Claude's help, 26 standard tasks. The gate only lets "no lid" or "screwed lid" through, so even correctly read requests with other lids or with ports end as `unsupported`; that is a scope limit, not a reading error, and it is not separated in the numbers above. The causes above are patterns read from the outputs; the Agent code was not inspected.
