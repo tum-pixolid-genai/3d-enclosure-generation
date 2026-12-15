@@ -32,7 +32,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from analyze import fmt_rate  # noqa: E402
-from run_spec_stage import compare  # noqa: E402
+from run_spec_stage import compare, normalise  # noqa: E402
 
 DONE = {"generated", "generated_with_warnings"}
 
@@ -88,7 +88,16 @@ def main():
                "gate_status": (body.get("capability") or {}).get("status", "")
                if code == 200 else "",
                "system_says_done": status in DONE, "spec_match": "",
-               "false_done": "", "seconds": secs}
+               "false_done": "", "seconds": secs,
+               "got_board": "", "got_lid": "", "got_ports": "", "got_holes": "",
+               "got_wall": "", "got_asked": "", "exp_lid": "", "exp_ports": "",
+               "exp_holes": "", "exp_wall": ""}
+        ex = t["expected"]
+        if not ex["needs_clarification"]:
+            row["exp_lid"] = ex["lid"]
+            row["exp_ports"] = ";".join(sorted(p["port"] + "@" + p["side"] for p in ex["ports"]))
+            row["exp_holes"] = ex["wall_mount_holes"]
+            row["exp_wall"] = ex["wall_thickness_mm"]
         summary = body.get("verification_summary") or {}
         row["geometry_scope"] = t.get("geometry_scope", "")
         row["assembly_validated"] = body.get("assembly_validated", "")
@@ -99,6 +108,11 @@ def main():
             row["assembly_checks_match"] = all(row[key] is t["expected"][key] for key in assembly_checks)
         spec = body.get("design_spec") if code == 200 else None
         if spec:
+            g = normalise(spec)
+            row["got_board"] = g["board"]; row["got_lid"] = g["lid"]
+            row["got_ports"] = ";".join(p + "@" + sd for p, sd in g["ports"])
+            row["got_holes"] = g["holes"]; row["got_wall"] = g["wall"]
+            row["got_asked"] = g["clar"]
             row["spec_match"] = compare(spec, t)["spec_match"]
             if not t["expected"]["needs_clarification"]:
                 row["false_done"] = bool(row["system_says_done"]
