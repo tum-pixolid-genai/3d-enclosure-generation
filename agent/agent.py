@@ -1,4 +1,5 @@
 import argparse
+from decimal import Decimal, InvalidOperation
 import json
 import math
 from pathlib import Path
@@ -58,7 +59,7 @@ COUNT_WORDS = {
     "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
 }
 COUNT = r"[0-9]+|" + "|".join(COUNT_WORDS)
-MM = r"(?:mm|millimeters?|millimetres?)"
+MM = r"(?:mm|millimeters?|millimetres?|cm|centimeters?|centimetres?|inches|inch|in)"
 NUMBER = r"[0-9]+(?:\.[0-9]+)?"
 SEPARATOR = r"(?:, and |[;,] ?| and )"
 LID_STYLES = {"removable": "removable", "snap-fit": "snap_fit", "screwed": "screwed"}
@@ -80,10 +81,28 @@ MOUNT = clause(
     rf"(?:(?P<negative>no|without) (?:any )?|(?:exactly )?(?P<count>{COUNT}) )(?:external )?{WALL_MOUNT}"
 )
 THICKNESS = clause(
-    rf"(?:(?:a |the )?(?P<leading>{NUMBER}) {MM} (?:thick )?wall(?:s| thickness)?|"
-    rf"(?:a |the )?wall thickness (?:of )?(?P<trailing>{NUMBER}) {MM})"
+    rf"(?:(?:a |the )?(?P<leading>{NUMBER})[ \t]*(?P<leading_unit>{MM}) (?:thick )?wall(?:s| thickness)?|"
+    rf"(?:a |the )?wall thickness (?:of )?(?P<trailing>{NUMBER})[ \t]*(?P<trailing_unit>{MM}))"
+)
+HEIGHT = clause(
+    rf"(?:(?:a |the )?(?P<h_scope>internal |inner |outer |external |overall )?(?:case |enclosure )?height (?:of )?(?P<h_trailing>{NUMBER})[ \t]*(?P<h_trailing_unit>{MM})"
+    rf"|(?:a |the )?(?P<h_leading>{NUMBER})[ \t]*(?P<h_leading_unit>{MM}) (?:(?P<h_lead_scope>internal |inner |outer |external |overall )?height|tall))"
 )
 REQUIREMENT_START = re.compile(r" with |(?= without )")
+
+
+def to_millimeters(raw_value, raw_unit):
+    value = Decimal(raw_value)
+    unit = raw_unit.lower()
+    factor = (
+        Decimal("25.4") if unit.startswith("in") else
+        Decimal("10") if unit.startswith(("cm", "centi")) else
+        Decimal("1")
+    )
+    result = float(value * factor)
+    if not math.isfinite(result) or result <= 0:
+        raise ValueError("Measurement must be finite and positive.")
+    return result
 
 
 def finite_float(text):
@@ -150,11 +169,21 @@ def parse_requirements(text, questions):
                 except ValueError:
                     questions.append("How many external wall-mount holes should the enclosure have?")
         elif match := THICKNESS.match(text):
-            value = float(match["leading"] or match["trailing"])
-            if math.isfinite(value) and value > 0:
-                wall_thicknesses.add(value)
-            else:
+            raw_val = match["leading"] or match["trailing"]
+            raw_unit = match["leading_unit"] or match["trailing_unit"]
+            try:
+                wall_thicknesses.add(to_millimeters(raw_val, raw_unit))
+            except (InvalidOperation, OverflowError, ValueError):
                 questions.append("What positive wall thickness in millimeters is required?")
+        elif match := HEIGHT.match(text):
+            if match["h_scope"] or match["h_lead_scope"]:
+                questions.append(
+                    "Custom enclosure height is outside Design Spec v0.1; please confirm whether standard board height is acceptable."
+                )
+            else:
+                questions.append(
+                    "Should the requested height be the internal clearance height or the outer enclosure height?"
+                )
         else:
             # An unrecognized "and" may belong to the unknown phrase or carry a negation.
             # Resume only at an explicit punctuation boundary.
