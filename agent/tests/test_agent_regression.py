@@ -122,6 +122,23 @@ class AgentRegressionTests(unittest.TestCase):
         self.assertEqual(design["wall_thickness_mm"], 2)
         self.assertFalse(design["needs_clarification"])
 
+    def test_mock_cm_thick_walls_converted_to_mm(self):
+        design = self.generate(self.request(
+            "Make a rectangular case for Raspberry Pi 4 with no lid and 0.23 cm thick walls.",
+        ))
+        self.assertEqual(design["wall_thickness_mm"], 2.3)
+        self.assertFalse(design["needs_clarification"])
+
+    def test_mock_ambiguous_height_asks_specific_question_without_restate(self):
+        design = self.generate(self.request(
+            "Make a rectangular case for Raspberry Pi 4 with no lid, 2 mm wall thickness, and a height of 25 mm.",
+        ))
+        self.assertTrue(design["needs_clarification"])
+        joined = " ".join(design["clarification_questions"]).lower()
+        self.assertIn("internal", joined)
+        self.assertIn("outer", joined)
+        self.assertNotIn("restate this requirement", joined)
+
     def test_ambiguous_negation_scope_does_not_add_ports(self):
         design = self.generate(self.request(
             "Make a case for Raspberry Pi 4 without a lid and USB openings."
