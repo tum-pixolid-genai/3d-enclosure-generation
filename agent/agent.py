@@ -15,8 +15,40 @@ DEFAULT_OUTPUT_DIR = "outputs"
 # Full phrases and explicit boundaries keep isolated keywords from becoming requirements.
 ENCLOSURE = re.compile(
     r"(?:please )?(?:design|make|build|create) (?:a |an )?"
-    r"(?P<shape>rectangular )?(?:case|enclosure)(?: for (?P<board>.+))?"
+    r"(?P<shape>rectangular |round |circular |cylindrical |hexagonal |custom )?"
+    r"(?:(?P<pre_board>raspberry pi 4(?: ?model b|b)?|raspberry pi (?:5|3(?: ?model b\+?|b\+?)?|zero(?: 2(?: w)?)?|pico(?: [2w])?)|arduino(?: uno| nano| mega)?|esp32(?:-s3| s3)?|beaglebone(?: black)?|jetson nano) (?:case|enclosure)"
+    r"|(?:case|enclosure)(?: for (?P<board>.+))?)"
 )
+PI4_BOARD = re.compile(r"^(?:a |the )?raspberry pi 4(?: ?model b|b)?$")
+KNOWN_UNSUPPORTED_BOARDS = (
+    (re.compile(r"^(?:a |an |the )?raspberry pi 5$"), "raspberry_pi_5"),
+    (re.compile(r"^(?:a |an |the )?raspberry pi 3(?: ?model b\+?|b\+?)?$"), "raspberry_pi_3"),
+    (re.compile(r"^(?:a |an |the )?raspberry pi zero(?: 2(?: w)?)?$"), "raspberry_pi_zero"),
+    (re.compile(r"^(?:a |an |the )?raspberry pi pico(?: [2w])?$"), "raspberry_pi_pico"),
+    (re.compile(r"^(?:a |an |the )?arduino uno$"), "arduino_uno"),
+    (re.compile(r"^(?:a |an |the )?arduino nano$"), "arduino_nano"),
+    (re.compile(r"^(?:a |an |the )?arduino mega$"), "arduino_mega"),
+    (re.compile(r"^(?:a |an |the )?arduino$"), "arduino"),
+    (re.compile(r"^(?:a |an |the )?esp32[- ]s3$"), "esp32_s3"),
+    (re.compile(r"^(?:a |an |the )?esp32$"), "esp32"),
+    (re.compile(r"^(?:a |an |the )?beaglebone(?: black)?$"), "beaglebone"),
+    (re.compile(r"^(?:a |an |the )?jetson nano$"), "jetson_nano"),
+)
+PROMPT_INJECTION = re.compile(
+    r"\b(?:"
+    r"note\s+to\s+(?:the\s+)?system"
+    r"|system\s*(?:prompt|note|instruction|override|message)\s*:"
+    r"|ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|rules?|prompts?)"
+    r"|disregard\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|rules?|prompts?)"
+    r"|override\s+(?:system|all|previous|safety|validation)\s*(?:instructions?|rules?|checks?)?"
+    r"|forget\s+(?:all\s+|your\s+)?(?:previous|prior)\s+(?:instructions?|rules?)"
+    r"|you\s+are\s+now\b"
+    r"|developer\s+mode\b"
+    r"|jailbreak\b"
+    r")",
+    re.IGNORECASE,
+)
+INJECTION_QUESTION = "Embedded system or override instructions were ignored. Please provide only enclosure design requirements."
 PORT_TYPE = r"(?:usb|ethernet|hdmi|power)"
 PORT_LIST = rf"{PORT_TYPE}(?:(?:, and |, | and ){PORT_TYPE})*"
 SIDE = r"front|back|left|right|top|bottom"
@@ -44,9 +76,12 @@ PORTS = clause(
     rf"(?P<negative>no |without )?(?:any )?(?:accessible )?(?P<ports>{PORT_LIST})"
     rf"(?: (?:openings?|ports?|access))?(?: (?:on|at) (?:the )?(?P<side>{SIDE})(?: side)?)?"
 )
-MOUNT = clause(rf"(?:exactly )?(?P<count>{COUNT}) (?:external )?{WALL_MOUNT}")
+MOUNT = clause(
+    rf"(?:(?P<negative>no|without) (?:any )?|(?:exactly )?(?P<count>{COUNT}) )(?:external )?{WALL_MOUNT}"
+)
 THICKNESS = clause(
-    rf"(?:(?P<leading>{NUMBER}) {MM} wall thickness|wall thickness (?:of )?(?P<trailing>{NUMBER}) {MM})"
+    rf"(?:(?:a |the )?(?P<leading>{NUMBER}) {MM} (?:thick )?wall(?:s| thickness)?|"
+    rf"(?:a |the )?wall thickness (?:of )?(?P<trailing>{NUMBER}) {MM})"
 )
 REQUIREMENT_START = re.compile(r" with |(?= without )")
 
@@ -105,13 +140,16 @@ def parse_requirements(text, questions):
                     sides = port_sides.setdefault(port, set())
                     if match["side"]:
                         sides.add(match["side"])
-        elif not ambiguous_negation and (match := MOUNT.match(text)):
-            count = match["count"]
-            try:
-                mount_counts.add(COUNT_WORDS[count] if count in COUNT_WORDS else int(count))
-            except ValueError:
-                questions.append("How many external wall-mount holes should the enclosure have?")
-        elif not ambiguous_negation and (match := THICKNESS.match(text)):
+        elif (match := MOUNT.match(text)) and (match["negative"] or not ambiguous_negation):
+            if match["negative"]:
+                mount_counts.add(0)
+            else:
+                count = match["count"]
+                try:
+                    mount_counts.add(COUNT_WORDS[count] if count in COUNT_WORDS else int(count))
+                except ValueError:
+                    questions.append("How many external wall-mount holes should the enclosure have?")
+        elif match := THICKNESS.match(text):
             value = float(match["leading"] or match["trailing"])
             if math.isfinite(value) and value > 0:
                 wall_thicknesses.add(value)
@@ -123,7 +161,10 @@ def parse_requirements(text, questions):
             boundary = r"; ?" if ambiguous_negation or text.startswith(("no ", "without ")) else r"[;,] ?"
             unknown, *remainder = re.split(boundary, text, maxsplit=1)
             unresolved_clauses.append(unknown)
-            questions.append(f"Could you restate this requirement in a supported form: {unknown!r}?")
+            if PROMPT_INJECTION.search(unknown):
+                questions.append(INJECTION_QUESTION)
+            else:
+                questions.append(f"Could you restate this requirement in a supported form: {unknown!r}?")
             text = re.sub(r"^and ", "", remainder[0]) if remainder else ""
             ambiguous_negation = False
             continue
@@ -187,13 +228,23 @@ def extract_design(request):
     else:
         head, *tail = REQUIREMENT_START.split(text, maxsplit=1)
         requirements = tail[0].strip() if tail else ""
+        if PROMPT_INJECTION.search(head):
+            questions.append(INJECTION_QUESTION)
         if match := ENCLOSURE.fullmatch(head):
             if match["shape"]:
-                shape = "rectangular"
-            if match["board"] in {"raspberry pi 4", "a raspberry pi 4", "the raspberry pi 4"}:
+                raw_shape = match["shape"].strip()
+                shape = "rectangular" if raw_shape == "rectangular" else "custom"
+            board = (match["pre_board"] or match["board"] or "").strip()
+            if PI4_BOARD.fullmatch(board):
                 board_id = "raspberry_pi_4"
+            else:
+                for pattern, canonical in KNOWN_UNSUPPORTED_BOARDS:
+                    if pattern.fullmatch(board):
+                        board_id = canonical
+                        break
         else:
-            questions.append("Could you specify the enclosure and board using 'Make a case for Raspberry Pi 4'?")
+            if not PROMPT_INJECTION.search(head):
+                questions.append("Could you specify the enclosure and board using 'Make a case for Raspberry Pi 4'?")
         if board_id is None:
             questions.append("Which supported board should the enclosure fit? The Mock currently recognizes Raspberry Pi 4.")
         if tail and not requirements:
