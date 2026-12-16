@@ -5,17 +5,33 @@ from decimal import Decimal, InvalidOperation
 import math
 import re
 
-from .agent import COUNT_WORDS
+from .agent import COUNT_WORDS, INJECTION_QUESTION, PROMPT_INJECTION
 
 
 PI4 = re.compile(r"\braspberry pi 4(?:\s*model\s*b|b)?\b")
 BOARD = re.compile(r"\braspberry pi (?:[0-9]+(?:\s*model\s*b|b)?|zero(?: 2)?|pico)\b")
+KNOWN_UNSUPPORTED_BOARDS = (
+    (re.compile(r"\braspberry pi 5\b"), "raspberry_pi_5"),
+    (re.compile(r"\braspberry pi 3(?:\s*model\s*b\+?|b\+?)?\b"), "raspberry_pi_3"),
+    (re.compile(r"\braspberry pi zero(?:\s*2(?:\s*w)?)?\b"), "raspberry_pi_zero"),
+    (re.compile(r"\braspberry pi pico(?:\s*[2w])?\b"), "raspberry_pi_pico"),
+    (re.compile(r"\barduino\s+uno\b"), "arduino_uno"),
+    (re.compile(r"\barduino\s+nano\b"), "arduino_nano"),
+    (re.compile(r"\barduino\s+mega\b"), "arduino_mega"),
+    (re.compile(r"\barduino\b"), "arduino"),
+    (re.compile(r"\besp32[- ]s3\b"), "esp32_s3"),
+    (re.compile(r"\besp32\b"), "esp32"),
+    (re.compile(r"\bbeaglebone(?:\s+black)?\b"), "beaglebone"),
+    (re.compile(r"\bjetson\s+nano\b"), "jetson_nano"),
+)
+BOARD_QUESTION_RE = re.compile(r"\bboard\b", re.IGNORECASE)
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+|\n+")
 AMOUNT = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
 UNIT = r"mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|inches|inch|in"
 MEASURE = rf"(?P<value>{AMOUNT})[ \t]*(?P<unit>{UNIT})(?!\w)"
 WALL = re.compile(
-    rf"\bwall(?:s| thickness)?\s+(?:(?:of|is|are|should be|must be)\s+)?{MEASURE}"
-    rf"|(?<![\w.])(?P<leading>{AMOUNT})[ \t]*(?P<leading_unit>{UNIT})\s+wall(?:s| thickness)?\b"
+    rf"\bwall(?:s| thickness)?\s+(?:(?:of|is|are|should be|must be)\s+)?{MEASURE}(?:\s+thick)?\b"
+    rf"|(?<![\w.])(?P<leading>{AMOUNT})[ \t]*(?P<leading_unit>{UNIT})\s+(?:thick\s+)?wall(?:s| thickness)?\b"
 )
 COUNT = r"(?:[0-9]+|" + "|".join(COUNT_WORDS) + ")"
 LID = re.compile(
@@ -39,15 +55,42 @@ PORT_DENIAL = re.compile(
     r"\b(?:no|without|omit|exclude|never|not|prohibit(?:ed)?|avoid(?:ed|ing)?|forbidden|unnecessary)\b"
 )
 NO_PORTS = re.compile(r"\b(?:no|without)\s+(?:any\s+)?(?:ports?|port openings?|connector openings?)(?: at all)?\b")
-MOUNT = re.compile(rf"\b(?P<count>no|{COUNT})\s+(?:external\s+)?wall[- ]mount(?:ing)? holes?\b")
-SHAPE = re.compile(r"\b(rectangular|round|circular|hexagonal|custom)\b")
+MOUNT = re.compile(
+    rf"\b(?:(?P<count>no|without|zero|{COUNT})\s+(?:any\s+)?(?:external\s+)?wall[- ]mount(?:ing)? holes?"
+    rf"|(?:omit|exclude|do not (?:include|add))\s+(?:any\s+)?(?:external\s+)?wall[- ]mount(?:ing)? holes?)\b"
+)
+SHAPE = re.compile(r"\b(rectangular|round|circular|cylindrical|cylinder|hexagonal|octagonal|triangular|oval|custom)\b")
 SPLIT_SCOPE = re.compile(r";|\.(?=\s|$)|\bbut\b")
 
 
 def integer(word):
-    if word in {"no", "zero"}:
+    if word in {None, "no", "without", "zero"}:
         return 0
     return int(word) if word.isdigit() else COUNT_WORDS[word]
+
+
+def strip_injection_clauses(text):
+    """Separate embedded system/override instructions from design text."""
+    clauses = SENTENCE_SPLIT.split(text)
+    clean = []
+    detected = False
+    for part in clauses:
+        if PROMPT_INJECTION.search(part):
+            detected = True
+        elif part.strip():
+            clean.append(part.strip())
+    return " ".join(clean), detected
+
+
+def detect_known_unsupported_boards(text):
+    """Find explicitly named non-Pi-4 boards without double-counting family names."""
+    found = []
+    masked = text
+    for pattern, canonical in KNOWN_UNSUPPORTED_BOARDS:
+        if pattern.search(masked):
+            found.append(canonical)
+            masked = pattern.sub(" ", masked)
+    return found
 
 
 def wall_value(match):
@@ -117,14 +160,18 @@ def collect_ports(text, ask):
 
 def ground_draft(request, draft):
     """Return an auditable spec plus the normalized source for the capability check."""
-    text = " ".join(request["request_text"].lower().split())
-    text = text.replace("’", "'").replace("don't", "do not")
+    raw_text = " ".join(request["request_text"].lower().split())
+    raw_text = raw_text.replace("’", "'").replace("don't", "do not")
+    text, has_injection = strip_injection_clauses(raw_text)
     spec = deepcopy(draft)
     issues = []
     changes = []
 
     def ask(code, question):
         issues.append({"code": code, "question": question})
+
+    if has_injection:
+        ask("prompt_injection", INJECTION_QUESTION)
 
     def replace(key, value):
         original = spec[key]
@@ -137,15 +184,27 @@ def ground_draft(request, draft):
         spec[key] = value
 
     board_tokens = list(BOARD.finditer(text))
-    known = bool(PI4.search(text))
-    ambiguous_board = (any(not PI4.fullmatch(token[0]) for token in board_tokens)
-                       or bool(re.search(r"\bpi 4(?:b)?\s*(?:/|\bor\b|\band\b)\s*(?:\d|an? (?:unknown|other)|another)", text)))
-    replace("board_id", "raspberry_pi_4" if known and not ambiguous_board else None)
+    known_pi4 = bool(PI4.search(text))
+    known_unsupported = detect_known_unsupported_boards(text)
+    other_pi = any(not PI4.fullmatch(token[0]) for token in board_tokens)
+    explicit_conflict = bool(re.search(
+        r"\bpi 4(?:b)?\s*(?:/|\bor\b|\band\b)\s*(?:\d|an? (?:unknown|other)|another)", text
+    ))
+    if known_pi4 and not other_pi and not known_unsupported and not explicit_conflict:
+        grounded_board = "raspberry_pi_4"
+    elif not known_pi4 and len(known_unsupported) == 1 and not explicit_conflict:
+        grounded_board = known_unsupported[0]
+    else:
+        grounded_board = None
+    replace("board_id", grounded_board)
     if spec["board_id"] is None:
         ask("board", "Which exact supported board should this enclosure fit?")
 
     shapes = set(SHAPE.findall(text))
-    negated_shape = re.search(r"\b(?:not|non-)\s*(?:a\s+)?(?:rectangular|round|circular|hexagonal|custom)\b", text)
+    negated_shape = re.search(
+        r"\b(?:not|non-)\s*(?:a\s+)?(?:rectangular|round|circular|cylindrical|cylinder|hexagonal|octagonal|triangular|oval|custom)\b",
+        text,
+    )
     shape = next(iter(shapes)) if len(shapes) == 1 and not negated_shape else "unspecified"
     replace("case_shape", shape if shape in ("rectangular", "unspecified") else "custom")
     if len(shapes) > 1 or negated_shape:
@@ -185,10 +244,13 @@ def ground_draft(request, draft):
         ask("wall_units", "What single wall thickness and unit should be used?")
     replace("wall_thickness_mm", float(next(iter(thicknesses))) if len(thicknesses) == 1 else None)
 
+    draft_questions = draft["clarification_questions"]
+    if spec["board_id"] is not None and spec["board_id"] != "raspberry_pi_4":
+        draft_questions = [q for q in draft_questions if not BOARD_QUESTION_RE.search(q)]
     questions = list(dict.fromkeys(
-        [issue["question"] for issue in issues] + draft["clarification_questions"]
+        [issue["question"] for issue in issues] + draft_questions
     ))
-    if draft["needs_clarification"] and not questions:
+    if draft["needs_clarification"] and not questions and spec["board_id"] in (None, "raspberry_pi_4"):
         questions.append("Could you clarify which enclosure requirements are unresolved?")
     replace("clarification_questions", questions)
     replace("needs_clarification", bool(questions))
