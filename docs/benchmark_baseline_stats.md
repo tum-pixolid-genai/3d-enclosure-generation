@@ -228,3 +228,24 @@ What the 20 mismatches look like (read from run3, one primary cause per task):
 Follow-up (`benchmark/paraphrase_followup_tasks.json`, `stats/paraphrase_followup_run1.csv`): the 8 "Pi 4" tasks re-sent as "Raspberry Pi 4", otherwise identical. Asked for the board: 8/8 before, 0/8 after. Spec equals expected: 0/8 before, 5/8 after. The remaining 3 are lid wording. Replacing those 8 results gives 11/26 for the paraphrase set; this number combines two runs and is not one run.
 
 Limits: one model, one machine, temperature 0 (repeat runs do not give independent samples), tasks and expected values written by one person with Claude's help, 26 standard tasks. The gate only lets "no lid" or "screwed lid" through, so even correctly read requests with other lids or with ports end as `unsupported`; that is a scope limit, not a reading error, and it is not separated in the numbers above. The causes above are patterns read from the outputs; the Agent code was not inspected.
+
+## Re-run after the Agent and Backend fixes (17 Dec 2026)
+
+Why: on 16-17 Dec the Backend (PeicenXu, `5bc73fc`) and the Agent (Qianshun Gu, `34977e8`, then `d8d1966`) were changed after the Assignment 2 findings. The same 30 paraphrase tasks were run again in mock and Qwen mode to see whether anything changed.
+
+Setup: a local branch with `origin/integration/pi4-assembly` (`5bc73fc`) merged with `origin/feature/text-agent-llm-v02` (first `34977e8`, then `d8d1966`). The merge was done on one machine and has not been pushed. Same tasks, same script, `qwen3:4b-instruct` via Ollama, `POST /design`.
+
+| Version | Mode | Standard tasks: spec equals expected | Statuses (30 tasks) | Files |
+| --- | --- | --- | --- | --- |
+| 15 Dec code (`503e2a7`) | Qwen | 6/26 | 10 needs_clarification, 6 review_required, 14 unsupported | `paraphrase_qwen_run3.csv` |
+| `5bc73fc` + `34977e8` | Qwen | 6/26 | same | `paraphrase_qwen_after_run1.csv` |
+| `5bc73fc` + `d8d1966` | Qwen | 6/26 | same | `paraphrase_qwen_d8d1966_run1.csv` |
+| 15 Dec code (`503e2a7`) | mock | 0/26 | 30 needs_clarification | `paraphrase_mock_run1.csv` |
+| `5bc73fc` + `34977e8` | mock | 0/26 | same | `paraphrase_mock_after_run1.csv` |
+| `5bc73fc` + `d8d1966` | mock | 0/26 | same | `paraphrase_mock_d8d1966_run1.csv` |
+
+What was compared: for Qwen, the status, the board, lid, ports, holes and wall thickness read from the request, whether a question was asked, and whether the spec matched were identical for all 30 tasks in all three runs. For the mock, all statuses are identical; one field changed between the 15 Dec code and the first newer version (`5bc73fc` + `34977e8`): the board is now read for P003 (the task still asks a question because the mock does not recognise "screw-on lid"). The mock says itself that such requests are "outside the verified simple patterns": it only recognises its fixed sentence patterns, so 0/26 shows that the mock does not handle paraphrases, not a failure of the setup (a control request in the original wording, "Design a rectangular enclosure for Raspberry Pi 4 with no lid.", returned `generated_with_warnings` on the mock backend of the 15 Dec code).
+
+Reading: the fixes in this period concern other inputs (wall thickness in cm or inch, "Model B", "without wall-mount holes", unsupported boards and shapes, prompt injection, height clarification). None of the 30 tasks contains these, which is the likely reason that nothing changed; the Agent code was not inspected. The 20 mismatches of the 15 Dec run are still there: lid wording not recognised (11), "Pi 4" without "Raspberry" triggering a board question (5, all 8 tasks that wrote "Pi 4"), other fields lost (4).
+
+Limits: same as above (one model, one machine, temperature 0, tasks and expected values from one author). The height de-duplication that PeicenXu mentioned on 17 Dec is not pushed and not included. The versions will keep changing, so these runs should be repeated once on the final versions.
