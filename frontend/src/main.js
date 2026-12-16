@@ -206,6 +206,8 @@ function describeIssue(i) {
     lid: () => `Lid (${i.style})`,
     port_opening: () => `${i.port_type} opening (${i.requested_side})`,
     external_wall_mount_holes: () => `${i.count} wall-mount hole(s)`,
+    minimum_wall_thickness: () => `Wall thickness ${i.requested_mm} mm (minimum ${i.minimum_mm} mm)`,
+    custom_enclosure_height: () => 'Custom enclosure height',
   };
   return (names[i.code] || (() => i.code))();
 }
@@ -237,7 +239,8 @@ function show(data) {
     const wall = data.design_spec.wall_thickness_mm || 2;
     if (data.model_url) loadSTL(API + data.model_url); // the real model from the backend
     else setModel(sampleCase(d.outer_width_mm, d.outer_length_mm, d.outer_height_mm, wall)); // stand-in (mock mode)
-    $('dims').textContent = `${d.outer_width_mm} x ${d.outer_length_mm} x ${d.outer_height_mm} mm`;
+    const mm = (v) => Number(v.toFixed(1)); // 23.900000000000002 -> 23.9
+    $('dims').textContent = `${mm(d.outer_width_mm)} x ${mm(d.outer_length_mm)} x ${mm(d.outer_height_mm)} mm`;
   } else { setModel(null); $('dims').textContent = ''; }
 
   const ok = g && g.valid && !USE_MOCK;

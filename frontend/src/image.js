@@ -88,6 +88,7 @@ export function initImage({ api, useMock, loadSTL, clearModel, saveFile }) {
     btn.onclick = () => select(i);
     tabs.push({ btn, panel, onShow });
     tabBar.append(btn);
+    panel.style.display = i === 0 ? '' : 'none'; // tabs added later (Pi 4) start hidden
     left.append(panel);
   }
   left.append(tabBar);
