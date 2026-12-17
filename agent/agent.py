@@ -115,6 +115,7 @@ HEIGHT = clause(
     rf"(?:(?:a |the )?(?P<h_scope>internal |inner |outer |external |overall )?(?:case |enclosure )?height (?:of )?(?P<h_trailing>{NUMBER})[ \t]*(?P<h_trailing_unit>{MM})"
     rf"|(?:a |the )?(?P<h_leading>{NUMBER})[ \t]*(?P<h_leading_unit>{MM}) (?:(?P<h_lead_scope>internal |inner |outer |external |overall )?height|tall))"
 )
+HEIGHT_REFERENCE_QUESTION = "Should the requested height be the internal clearance height or the outer enclosure height?"
 REQUIREMENT_START = re.compile(
     r"(?<!fixed)(?<!secured)(?<!fastened)(?<!held)(?<!held on)(?<!attached)(?<!mounted) with |(?= without )"
 )
@@ -234,9 +235,7 @@ def parse_requirements(text, questions, *, allow_assembly=False):
                     "Custom enclosure height is outside Design Spec v0.1; please confirm whether standard board height is acceptable."
                 )
             else:
-                questions.append(
-                    "Should the requested height be the internal clearance height or the outer enclosure height?"
-                )
+                questions.append(HEIGHT_REFERENCE_QUESTION)
         else:
             # An unrecognized "and" may belong to the unknown phrase or carry a negation.
             # Resume only at an explicit punctuation boundary.

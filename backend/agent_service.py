@@ -5,7 +5,7 @@ import re
 
 from jsonschema import ValidationError
 
-from agent.agent import PROJECT_DIR, extract_design, load_validator
+from agent.agent import HEIGHT_REFERENCE_QUESTION, PROJECT_DIR, extract_design, load_validator
 from agent.capability_check import check_capability
 from agent.hardened_agent import HardenedAgent
 from agent.llm_agent import PORT, AgentError, LLMAgent
@@ -81,7 +81,11 @@ def add_dimension_feedback(prompt, design_spec, capability):
         review_reasons.insert(0, "Custom enclosure height is not supported by the current generator.")
     elif height:
         needs_height_reference = True
-        questions.insert(0, f"Does {height['value']} mean internal clearance or total exterior height?")
+        measured_question = f"Does {height['value']} mean internal clearance or total exterior height?"
+        questions = [measured_question] + [
+            question for question in questions
+            if question not in (HEIGHT_REFERENCE_QUESTION, measured_question)
+        ]
 
     thickness = design_spec["wall_thickness_mm"]
     if thickness is None:

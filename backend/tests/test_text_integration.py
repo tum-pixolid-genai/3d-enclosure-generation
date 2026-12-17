@@ -201,7 +201,7 @@ def test_dimension_feedback_blocks_geometry(mode, prompt, status, feedback, monk
     assert not {"model_url", "downloads", "geometry_result"} & result.keys()
     assert not list(tmp_path.iterdir())
     if status == "needs_clarification":
-        assert result["questions"][0] == feedback
+        assert result["questions"] == [feedback]
     else:
         assert feedback in {issue["code"] for issue in result["capability"]["unsupported"]}
     if feedback == "minimum_wall_thickness":
