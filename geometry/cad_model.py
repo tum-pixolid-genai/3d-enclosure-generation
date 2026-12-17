@@ -92,10 +92,10 @@ def create_enclosure(
         # Y: holes are separated by 49 mm.
         #
         # Assumption: PCB is centred inside the enclosure.
-        x1 = -board_width / 2 + edge_offset
+        x1 = -board_width / 2 + edge_offset + mounting.get("offset_x_mm", 0.0)
         x2 = x1 + spacing_x
 
-        y1 = -board_length / 2 + edge_offset
+        y1 = -board_length / 2 + edge_offset + mounting.get("offset_y_mm", 0.0)
         y2 = y1 + spacing_y
 
         positions = [
