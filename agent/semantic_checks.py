@@ -30,7 +30,7 @@ AMOUNT = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)"
 UNIT = r"mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|inches|inch|in"
 MEASURE = rf"(?P<value>{AMOUNT})[ \t]*(?P<unit>{UNIT})(?!\w)"
 WALL = re.compile(
-    rf"\bwall(?:s| thickness)?\s+(?:(?:of|is|are|should be|must be)\s+)?{MEASURE}(?:\s+thick)?\b"
+    rf"\bwall(?:s| thickness)?\s+(?:(?:of|is|are|should be|must be)\s+)?(?:exactly\s+)?{MEASURE}(?:\s+thick)?\b"
     rf"|(?<![\w.])(?P<leading>{AMOUNT})[ \t]*(?P<leading_unit>{UNIT})\s+(?:thick\s+)?wall(?:s| thickness)?\b"
 )
 COUNT = r"(?:[0-9]+|" + "|".join(COUNT_WORDS) + ")"
@@ -43,7 +43,7 @@ LID_STYLE_PATTERNS = (
         "screwed",
         re.compile(
             r"\b(?:(?:screwed|screw[- ]on|screw[- ]fastened|bolted)\s+(?:top\s+)?(?:lids?|covers?)"
-            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:(?:that|which)\s+(?:is|are)\s+)?(?:fixed|secured|fastened|held|attached|mounted)\s+(?:by|with)\s+(?:[a-z0-9]+\s+)?screws?"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:(?:that|which)\s+)?(?:(?:is|are|has\s+to\s+be|must\s+be|should\s+be)\s+)?(?:fixed|secured|fastened|held(?:\s+on)?|attached|mounted)\s+(?:by|with)\s+(?:[a-z0-9]+\s+)?screws?"
             r"|(?:top\s+)?(?:lids?|covers?)\s+(?:with|using)\s+(?:[a-z0-9]+\s+)?screws?)\b"
         ),
     ),
@@ -51,7 +51,7 @@ LID_STYLE_PATTERNS = (
         "snap_fit",
         re.compile(
             r"\b(?:(?:snap[- ]fit|snap[- ]on|clip[- ]on|click[- ]on|press[- ]fit|snap)\s+(?:top\s+)?(?:lids?|covers?)"
-            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:that|which)\s+(?:snaps?|clips?|clicks?)\s+(?:on|in|into\s+place|shut|closed)"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:(?:that|which)\s+)?(?:snaps?|clips?|clicks?)\s+(?:on|in|into\s+place|shut|closed)"
             r"|(?:top\s+)?(?:lids?|covers?)\s+(?:with\s+)?(?:a\s+)?(?:snap[- ]fit|snap[- ]on|clip[- ]on))\b"
         ),
     ),
@@ -59,8 +59,9 @@ LID_STYLE_PATTERNS = (
         "removable",
         re.compile(
             r"\b(?:(?:removable|detachable|lift[- ]off|pull[- ]off|slide[- ]off)\s+(?:top\s+)?(?:lids?|covers?)"
-            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:that|which)\s+(?:(?:lifts?|comes?|pulls?|slides?)\s+off"
-            r"|can\s+be\s+(?:removed|lifted\s+off|detached|taken\s+off)|is\s+(?:removable|detachable)))\b"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:(?:that|which)\s+)?(?:(?:lifts?|comes?|pulls?|slides?)\s+off"
+            r"|can\s+be\s+(?:removed|lifted\s+off|detached|taken\s+off)|is\s+(?:removable|detachable)"
+            r"|(?:i|you|we|users?)\s+can\s+(?:(?:simply|easily|just)\s+)?(?:take|lift|pull|pop|slide|remove)(?:\s+off)?))\b"
         ),
     ),
 )
@@ -74,7 +75,12 @@ PORT_LIST = rf"{PORT_ITEM}(?:(?:\s*,\s*|\s+(?:and|or)\s+)(?:(?:and|or)\s+)?{PORT
 PORT_GROUP = re.compile(
     rf"(?<![\w-])(?:(?P<negative>no|without|omit|exclude|never (?:include|add)|"
     rf"do not (?:include|add|cut)|must not have)\s+(?:any\s+)?)?"
-    rf"(?P<items>{PORT_LIST})(?:\s+(?:on|at|in)\s+(?:the\s+)?(?P<side>{SIDE})\b(?:\s+side)?)?"
+    rf"(?P<items>{PORT_LIST})(?:\s+(?:on|at|in|through)\s+(?:the\s+)?(?P<side>{SIDE})\b(?:\s+(?:side\s+wall|side|wall|face|edge))?)?"
+)
+PORT_PREFIX_SIDE = re.compile(
+    rf"\b(?:open(?:ing)?s?|cut(?:out)?s?|ports?|access|on|at|in|through)\s+"
+    rf"(?:(?:on|at|in|through)\s+)?(?:the\s+)?(?P<side>{SIDE})\s+"
+    rf"(?:side\s+wall|side|wall|face|edge)\s+(?:for|to\s+access)\s+(?:the\s+)?$"
 )
 PORT_MEMBER = re.compile(
     rf"(?:(?P<count>{COUNT})\s+)?(?:(?P<side>{SIDE})[- ](?:facing|side)\s+)?(?P<port>{PORT})\b"
@@ -165,7 +171,12 @@ def collect_ports(text, ask):
         uncertain = bool(PORT_DENIAL.search(residue)) or any(group["negative"] for group in groups)
         for group in groups:
             members = list(PORT_MEMBER.finditer(group["items"]))
-            side = group["side"] or "unspecified"
+            side = group["side"]
+            if not side:
+                prefix_match = PORT_PREFIX_SIDE.search(scope[:group.start()])
+                if prefix_match:
+                    side = prefix_match["side"]
+            side = side or "unspecified"
             side = "back" if side == "rear" else side
             tail = scope[group.end():]
             multiple_sides = bool(re.match(rf"\s+(?:and|or|/)\s+(?:the\s+)?(?:{SIDE})\b", tail))

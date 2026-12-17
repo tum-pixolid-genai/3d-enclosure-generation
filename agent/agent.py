@@ -16,7 +16,9 @@ DEFAULT_OUTPUT_DIR = "outputs"
 # Full phrases and explicit boundaries keep isolated keywords from becoming requirements.
 ENCLOSURE = re.compile(
     r"(?:please )?(?:design|make|build|create) (?:a |an )?"
+    r"(?P<pre_no_lid>open[- ]top |lidless )?"
     r"(?P<shape>rectangular |round |circular |cylindrical |hexagonal |custom )?"
+    r"(?P<post_no_lid>open[- ]top |lidless )?"
     r"(?:(?P<pre_board>(?:raspberry pi|rpi|pi) 4(?: ?model b|b)?|(?:raspberry pi|rpi|pi) (?:5|3(?: ?model b\+?|b\+?)?|zero(?: 2(?: w)?)?|pico(?: [2w])?)|arduino(?: uno| nano| mega)?|esp32(?:-s3| s3)?|beaglebone(?: black)?|jetson nano) (?:case|enclosure)"
     r"|(?:case|enclosure)(?: for (?P<board>.+))?)"
 )
@@ -85,23 +87,23 @@ LID = clause(
     r"(?:a |the )?(?:"
     r"(?P<style>removable|detachable|lift[- ]off|snap[- ]fit|snap[- ]on|clip[- ]on|press[- ]fit|screwed|screw[- ]on|screw[- ]fastened|bolted) (?:top )?(?:lid|cover)"
     r"|(?:top )?(?:lid|cover)(?: (?:"
-    r"(?:(?P<post_screwed>(?:(?:that|which) (?:is|are) )?(?:fixed|secured|fastened|held|attached|mounted) (?:by|with) (?:[a-z0-9]+ )?screws?|(?:with|using) (?:[a-z0-9]+ )?screws?))"
-    r"|(?P<post_snap>(?:that|which) (?:snaps?|clips?|clicks?) (?:on|in|into place|shut|closed))"
-    r"|(?P<post_rem>(?:that|which) (?:(?:lifts?|comes?|pulls?|slides?) off|can be (?:removed|lifted off|detached|taken off)|is (?:removable|detachable)))"
+    r"(?:(?P<post_screwed>(?:(?:that|which) )?(?:(?:is|are|has to be|must be|should be) )?(?:fixed|secured|fastened|held(?: on)?|attached|mounted) (?:by|with) (?:[a-z0-9]+ )?screws?|(?:with|using) (?:[a-z0-9]+ )?screws?))"
+    r"|(?P<post_snap>(?:(?:that|which) )?(?:snaps?|clips?|clicks?) (?:on|in|into place|shut|closed))"
+    r"|(?P<post_rem>(?:(?:that|which) )?(?:(?:lifts?|comes?|pulls?|slides?) off|can be (?:removed|lifted off|detached|taken off)|is (?:removable|detachable)|(?:i|you|we|users?) can (?:(?:simply|easily|just) )?(?:take|lift|pull|pop|slide|remove)(?: off)?))"
     r"))?)"
 )
 NO_LID = clause(r"(?:no |without )(?:a |the |any )?(?:top )?(?:lid|cover)|lidless|open[- ]top")
 AUTO_PORTS = clause(r"(?:automatic (?:port openings|port cutouts)|step-based port cutouts)")
 PORTS = clause(
     rf"(?P<negative>no |without )?(?:any )?(?:(?:exactly )?(?P<port_count>{COUNT}) )?(?:accessible )?(?P<ports>{PORT_LIST})"
-    rf"(?: (?:openings?|ports?|cutouts?|access))?(?: (?:on|at) (?:the )?(?P<side>{SIDE})(?: side)?)?"
+    rf"(?: (?:openings?|ports?|cutouts?|access))?(?: (?:on|at|in|through) (?:the )?(?P<side>{SIDE})(?: (?:side wall|side|wall|face|edge))?)?"
 )
 MOUNT = clause(
     rf"(?:(?P<negative>no|without) (?:any )?|(?:exactly )?(?P<count>{COUNT}) )(?:external )?{WALL_MOUNT}"
 )
 THICKNESS = clause(
-    rf"(?:(?:a |the )?(?P<leading>{NUMBER})[ \t]*(?P<leading_unit>{MM}) (?:thick )?wall(?:s| thickness)?|"
-    rf"(?:a |the )?wall thickness (?:of )?(?P<trailing>{NUMBER})[ \t]*(?P<trailing_unit>{MM}))"
+    rf"(?:(?:a |the )?(?:exactly )?(?P<leading>{NUMBER})[ \t]*(?P<leading_unit>{MM}) (?:thick )?wall(?:s| thickness)?|"
+    rf"(?:a |the )?wall(?:s| thickness)? (?:(?:of|is|are|should be|must be) )?(?:exactly )?(?P<trailing>{NUMBER})[ \t]*(?P<trailing_unit>{MM})(?: thick)?)"
 )
 HEIGHT = clause(
     rf"(?:(?:a |the )?(?P<h_scope>internal |inner |outer |external |overall )?(?:case |enclosure )?height (?:of )?(?P<h_trailing>{NUMBER})[ \t]*(?P<h_trailing_unit>{MM})"
@@ -322,6 +324,8 @@ def extract_design(request, *, allow_assembly=False):
         if PROMPT_INJECTION.search(head):
             questions.append(INJECTION_QUESTION)
         if match := ENCLOSURE.fullmatch(head):
+            if match["pre_no_lid"] or match["post_no_lid"]:
+                requirements = f"no lid; {requirements}" if requirements else "no lid"
             if match["shape"]:
                 raw_shape = match["shape"].strip()
                 shape = "rectangular" if raw_shape == "rectangular" else "custom"
