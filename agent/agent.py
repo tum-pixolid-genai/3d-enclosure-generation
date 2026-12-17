@@ -15,9 +15,9 @@ DEFAULT_OUTPUT_DIR = "outputs"
 
 # Full phrases and explicit boundaries keep isolated keywords from becoming requirements.
 OPENER = (
-    r"(?:(?:please )?(?:design|make|build|create|generate|give me|prepare|produce) "
-    r"|(?:i )?(?:need|want|would like|'d like) "
-    r"|(?:can|could) you (?:please )?(?:design|make|build|create|generate|give me) "
+    r"(?:(?:please )?(?:design|make|build|create|generate|give me|prepare|produce|provide) "
+    r"|(?:i |we )?(?:need|want|would like|'d like) "
+    r"|(?:can|could) you (?:please )?(?:design|make|build|create|generate|give me|provide) "
     r")?"
 )
 ENCLOSURE = re.compile(
@@ -25,8 +25,8 @@ ENCLOSURE = re.compile(
     r"(?P<pre_no_lid>open[- ]top |lidless )?"
     r"(?P<shape>rectangular |round |circular |cylindrical |hexagonal |custom )?"
     r"(?P<post_no_lid>open[- ]top |lidless )?"
-    r"(?:(?P<pre_board>(?:raspberry pi|rpi|pi) 4(?: ?model b|b)?|(?:raspberry pi|rpi|pi) (?:5|3(?: ?model b\+?|b\+?)?|zero(?: 2(?: w)?)?|pico(?: [2w])?)|arduino(?: uno| nano| mega)?|esp32(?:-s3| s3)?|beaglebone(?: black)?|jetson nano) (?:case|enclosure)"
-    r"|(?:case|enclosure)(?: for (?P<board>.+))?)"
+    r"(?:(?P<pre_board>(?:raspberry pi|rpi|pi) 4(?: ?model b|b)?|(?:raspberry pi|rpi|pi) (?:5|3(?: ?model b\+?|b\+?)?|zero(?: 2(?: w)?)?|pico(?: [2w])?)|arduino(?: uno| nano| mega)?|esp32(?:-s3| s3)?|beaglebone(?: black)?|jetson nano) (?:case|enclosure|box|housing)"
+    r"|(?:case|enclosure|box|housing)(?: for (?P<board>.+))?)"
 )
 PI4_BOARD = re.compile(r"^(?:a |the )?(?:raspberry pi|rpi|pi) ?4(?: ?model b|b)?$")
 KNOWN_UNSUPPORTED_BOARDS = (
@@ -114,7 +114,10 @@ HEIGHT = clause(
     rf"(?:(?:a |the )?(?P<h_scope>internal |inner |outer |external |overall )?(?:case |enclosure )?height (?:of )?(?P<h_trailing>{NUMBER})[ \t]*(?P<h_trailing_unit>{MM})"
     rf"|(?:a |the )?(?P<h_leading>{NUMBER})[ \t]*(?P<h_leading_unit>{MM}) (?:(?P<h_lead_scope>internal |inner |outer |external |overall )?height|tall))"
 )
-REQUIREMENT_START = re.compile(r" with |(?= without )")
+REQUIREMENT_START = re.compile(
+    r"(?<!fixed)(?<!secured)(?<!fastened)(?<!held)(?<!held on)(?<!attached)(?<!mounted) with |(?= without )"
+)
+TRAILING_PLEASE = re.compile(r"(?:,\s*|\s+)please$")
 
 
 def to_millimeters(raw_value, raw_unit):
@@ -325,6 +328,7 @@ def extract_design(request):
     if has_injection:
         questions.append(INJECTION_QUESTION)
     text = LEADING_NOISE.sub("", " ".join(clean_sentences)).rstrip(".?!")
+    text = TRAILING_PLEASE.sub("", text).rstrip(".,;?!")
 
     if request.get("language", "en") != "en":
         questions.append("Could you provide the enclosure request in English?")

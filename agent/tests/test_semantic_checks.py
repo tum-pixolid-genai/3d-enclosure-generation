@@ -371,6 +371,36 @@ class GroundingTests(unittest.TestCase):
         u_design, u_norm, _, _ = ground_draft(unsafe_list, p014_mock)
         self.assertEqual(check_capability(u_design, request=u_norm)["status"], "review_required")
 
+    def test_box_housing_trailing_please_and_secured_with_screws(self):
+        p010 = {
+            "task_id": "P010-DIAG", "language": "en",
+            "request_text": "A rectangular Raspberry Pi 4 box without any lid, please.",
+        }
+        p010_mock = extract_design(p010)
+        self.assertEqual(p010_mock["board_id"], "raspberry_pi_4")
+        self.assertEqual(p010_mock["case_shape"], "rectangular")
+        self.assertEqual(p010_mock["lid"], {"present": False, "style": "unspecified"})
+        self.assertFalse(p010_mock["needs_clarification"])
+        p010_design, p010_norm, _, p010_issues = ground_draft(p010, p010_mock)
+        p010_gate = check_capability(p010_design, request=p010_norm)
+        self.assertEqual(p010_issues, [])
+        self.assertEqual(p010_gate["status"], "allow")
+        self.assertTrue(p010_gate["allow_geometry"])
+
+        p004_style = {
+            "task_id": "P004-DIAG", "language": "en",
+            "request_text": "Build a rectangular Pi 4 housing, lid secured with four screws.",
+        }
+        p004_mock = extract_design(p004_style)
+        self.assertEqual(p004_mock["board_id"], "raspberry_pi_4")
+        self.assertEqual(p004_mock["case_shape"], "rectangular")
+        self.assertEqual(p004_mock["lid"], {"present": True, "style": "screwed"})
+        self.assertFalse(p004_mock["needs_clarification"])
+        p004_design, p004_norm, _, p004_issues = ground_draft(p004_style, p004_mock)
+        p004_gate = check_capability(p004_design, request=p004_norm)
+        self.assertEqual(p004_issues, [])
+        self.assertNotIn("The original request is outside the verified simple patterns.", p004_gate["review_reasons"])
+
     def test_conflicting_wall_values_are_not_selected(self):
         design, gate, _, _ = self.checked("no lid; 0.3 cm wall thickness; wall thickness of 4 mm.")
         self.assertIsNone(design["wall_thickness_mm"])
