@@ -1,0 +1,4 @@
+# Test models are rebuilt by: python -m verification.failure_cases
+cases/
+# Per-attempt models and reports of python -m verification.retry
+retry_runs/

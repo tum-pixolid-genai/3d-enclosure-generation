@@ -1,0 +1,606 @@
+[
+  {
+    "scenario": "S0_pipeline_defaults",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.0,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Connector access"
+        ],
+        "false_success": true,
+        "repairs_for_next_attempt": [
+          "open connectors up to 0.6 mm from the wall"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "pipeline settings: openings only where the board hits the wall"
+  },
+  {
+    "scenario": "S1_no_openings",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": false,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": false,
+        "generator_self_check": {
+          "collision_free": false,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Collision",
+          "Connector access"
+        ],
+        "false_success": false,
+        "repairs_for_next_attempt": [
+          "cut connector openings"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "no connector openings"
+  },
+  {
+    "scenario": "S2_cavity_too_small",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 84.0,
+          "inner_length_mm": 55.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": true,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": false,
+        "generator_self_check": {
+          "collision_free": false,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Clearance",
+          "Collision",
+          "Connector access"
+        ],
+        "false_success": false,
+        "repairs_for_next_attempt": [
+          "cavity -> 87.0 x 58.0 mm (1.0 mm per side)"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "cavity 84 x 55 mm"
+  },
+  {
+    "scenario": "S3_standoffs_shifted",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "60.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": false,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": false
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Mounting holes"
+        ],
+        "false_success": false,
+        "repairs_for_next_attempt": [
+          "move standoffs to the board's hole pattern"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "standoffs 2 mm off"
+  },
+  {
+    "scenario": "S4_walls_too_thin",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 0.6,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": false,
+        "generator_self_check": {
+          "collision_free": false,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Collision",
+          "Connector access",
+          "Wall thickness"
+        ],
+        "false_success": false,
+        "repairs_for_next_attempt": [
+          "walls 0.6 -> 2.0 mm"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "0.6 mm walls"
+  },
+  {
+    "scenario": "S5_thin_bridge",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": false,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Thin bridge"
+        ],
+        "false_success": true,
+        "repairs_for_next_attempt": [
+          "open thin bridges above openings up to the top edge"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "USB openings leave 0.5 mm at the top"
+  },
+  {
+    "scenario": "S6_lid_holes_off",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": {
+            "side_offset_mm": 0.5
+          },
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": false,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": false,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Lid screws"
+        ],
+        "false_success": false,
+        "repairs_for_next_attempt": [
+          "lid screw holes back onto the case bosses"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "lid holes 1.5 mm off"
+  },
+  {
+    "scenario": "S7_no_standoffs",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "none"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Collision",
+          "Connector access",
+          "Mounting holes"
+        ],
+        "false_success": true,
+        "repairs_for_next_attempt": [
+          "add standoffs under the board"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "no standoffs"
+  },
+  {
+    "scenario": "S8_case_too_low",
+    "attempts": 2,
+    "first_attempt_verdict": "fail",
+    "final_verdict": "pass with warnings",
+    "history": [
+      {
+        "attempt": 1,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 19.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": false,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": false,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "fail",
+        "failed_checks": [
+          "Connector access",
+          "Lid"
+        ],
+        "false_success": false,
+        "repairs_for_next_attempt": [
+          "cavity height +2 mm -> 21.6 mm"
+        ]
+      },
+      {
+        "attempt": 2,
+        "parameters": {
+          "inner_width_mm": 87.0,
+          "inner_length_mm": 58.0,
+          "inner_height_mm": 21.6,
+          "wall_mm": 2.0,
+          "openings": true,
+          "opening_reach_mm": 0.6,
+          "open_thin_bridges": true,
+          "lid_config": null,
+          "openings_planned_for_default_cavity": false,
+          "standoffs": "58.0 x 49.0 mm"
+        },
+        "generator_self_check_passed": true,
+        "generator_self_check": {
+          "collision_free": true,
+          "lid_collision_free": true,
+          "lid_fasteners_valid": true,
+          "geometry_valid": true,
+          "hole_parameters_consistent": true
+        },
+        "verification_verdict": "pass with warnings",
+        "failed_checks": [],
+        "false_success": false
+      }
+    ],
+    "description": "cavity 2 mm lower"
+  }
+]
