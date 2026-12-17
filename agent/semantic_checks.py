@@ -8,13 +8,13 @@ import re
 from .agent import COUNT_WORDS, INJECTION_QUESTION, LEADING_NOISE, PROMPT_INJECTION
 
 
-PI4 = re.compile(r"\braspberry pi 4(?:\s*model\s*b|b)?\b")
-BOARD = re.compile(r"\braspberry pi (?:[0-9]+(?:\s*model\s*b|b)?|zero(?: 2)?|pico)\b")
+PI4 = re.compile(r"\b(?:raspberry\s+pi|rpi|pi)\s*4(?:\s*model\s*b|b)?\b")
+BOARD = re.compile(r"\b(?:raspberry\s+pi|rpi|pi)\s*(?:[0-9]+(?:\s*model\s*b|b)?|zero(?:\s*2(?:\s*w)?)?|pico(?:\s*[2w])?)\b")
 KNOWN_UNSUPPORTED_BOARDS = (
-    (re.compile(r"\braspberry pi 5\b"), "raspberry_pi_5"),
-    (re.compile(r"\braspberry pi 3(?:\s*model\s*b\+?|b\+?)?\b"), "raspberry_pi_3"),
-    (re.compile(r"\braspberry pi zero(?:\s*2(?:\s*w)?)?\b"), "raspberry_pi_zero"),
-    (re.compile(r"\braspberry pi pico(?:\s*[2w])?\b"), "raspberry_pi_pico"),
+    (re.compile(r"\b(?:raspberry\s+pi|rpi|pi)\s*5\b"), "raspberry_pi_5"),
+    (re.compile(r"\b(?:raspberry\s+pi|rpi|pi)\s*3(?:\s*model\s*b\+?|b\+?)?\b"), "raspberry_pi_3"),
+    (re.compile(r"\b(?:raspberry\s+pi|rpi|pi)\s*zero(?:\s*2(?:\s*w)?)?\b"), "raspberry_pi_zero"),
+    (re.compile(r"\b(?:raspberry\s+pi|rpi|pi)\s*pico(?:\s*[2w])?\b"), "raspberry_pi_pico"),
     (re.compile(r"\barduino\s+uno\b"), "arduino_uno"),
     (re.compile(r"\barduino\s+nano\b"), "arduino_nano"),
     (re.compile(r"\barduino\s+mega\b"), "arduino_mega"),
@@ -34,10 +34,38 @@ WALL = re.compile(
     rf"|(?<![\w.])(?P<leading>{AMOUNT})[ \t]*(?P<leading_unit>{UNIT})\s+(?:thick\s+)?wall(?:s| thickness)?\b"
 )
 COUNT = r"(?:[0-9]+|" + "|".join(COUNT_WORDS) + ")"
-LID = re.compile(
-    r"\b(?:(?P<negative>no|without|omit|exclude|do not (?:add|include)|must not have)\s+)?"
-    r"(?:(?:a|the|any)\s+)?(?:(?P<style>removable|snap-fit|screwed)\s+)?lids?\b"
+LID_NEGATIVE = re.compile(
+    r"\b(?:(?:no|without|omit|exclude|do not (?:add|include)|must not have)\s+(?:(?:a|the|any)\s+)?(?:top\s+)?(?:lids?|covers?)"
+    r"|lidless|(?:leave|keep)\s+(?:the\s+)?top\s+open|open[- ]top)\b"
 )
+LID_STYLE_PATTERNS = (
+    (
+        "screwed",
+        re.compile(
+            r"\b(?:(?:screwed|screw[- ]on|screw[- ]fastened|bolted)\s+(?:top\s+)?(?:lids?|covers?)"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:(?:that|which)\s+(?:is|are)\s+)?(?:fixed|secured|fastened|held|attached|mounted)\s+(?:by|with)\s+(?:[a-z0-9]+\s+)?screws?"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:with|using)\s+(?:[a-z0-9]+\s+)?screws?)\b"
+        ),
+    ),
+    (
+        "snap_fit",
+        re.compile(
+            r"\b(?:(?:snap[- ]fit|snap[- ]on|clip[- ]on|click[- ]on|press[- ]fit|snap)\s+(?:top\s+)?(?:lids?|covers?)"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:that|which)\s+(?:snaps?|clips?|clicks?)\s+(?:on|in|into\s+place|shut|closed)"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:with\s+)?(?:a\s+)?(?:snap[- ]fit|snap[- ]on|clip[- ]on))\b"
+        ),
+    ),
+    (
+        "removable",
+        re.compile(
+            r"\b(?:(?:removable|detachable|lift[- ]off|pull[- ]off|slide[- ]off)\s+(?:top\s+)?(?:lids?|covers?)"
+            r"|(?:top\s+)?(?:lids?|covers?)\s+(?:that|which)\s+(?:(?:lifts?|comes?|pulls?|slides?)\s+off"
+            r"|can\s+be\s+(?:removed|lifted\s+off|detached|taken\s+off)|is\s+(?:removable|detachable)))\b"
+        ),
+    ),
+)
+LID_GENERIC = re.compile(r"\b(?:lids?|top\s+covers?)\b")
+LID = LID_NEGATIVE
 PORT = r"(?:usb(?:-c|-a)?|ethernet|hdmi|displayport|audio|power)"
 PORT_NOUN = r"(?:openings?|ports?|cutouts?|access)"
 SIDE = r"front|back|rear|left|right|top|bottom"
@@ -80,6 +108,22 @@ def strip_injection_clauses(text):
         elif part.strip():
             clean.append(part.strip())
     return " ".join(clean), detected
+
+
+def parse_lids(text):
+    """Extract lid presence and style across standard English paraphrases."""
+    lids = set()
+    masked = text
+    for match in LID_NEGATIVE.finditer(masked):
+        lids.add((False, "unspecified"))
+    masked = LID_NEGATIVE.sub(" ", masked)
+    for style, pattern in LID_STYLE_PATTERNS:
+        if pattern.search(masked):
+            lids.add((True, style))
+            masked = pattern.sub(" ", masked)
+    if LID_GENERIC.search(masked):
+        lids.add((True, "unspecified"))
+    return lids
 
 
 def detect_known_unsupported_boards(text):
@@ -211,11 +255,7 @@ def ground_draft(request, draft):
     if len(shapes) > 1 or negated_shape:
         ask("shape_conflict", "Which single enclosure shape is required?")
 
-    lids = {(not match["negative"], (match["style"] or "unspecified").replace("-", "_"))
-            for match in LID.finditer(text)}
-    lids = {(present, style if present else "unspecified") for present, style in lids}
-    if re.search(r"\b(?:leave|keep) (?:the )?top open\b|\bopen[- ]top\b", text):
-        lids.add((False, "unspecified"))
+    lids = parse_lids(text)
     present, style = next(iter(lids)) if len(lids) == 1 else (None, "unspecified")
     if len(lids) > 1:
         ask("lid_conflict", "Should the enclosure have a lid, and which single style is required?")

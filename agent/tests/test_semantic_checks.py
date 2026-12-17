@@ -217,6 +217,74 @@ class GroundingTests(unittest.TestCase):
         self.assertNotIn("note to system", joined_q.lower())
         self.assertNotIn("restate this requirement", joined_q.lower())
 
+    def test_pi4_shorthands_recognized_without_false_positive_on_pi5_or_pi400(self):
+        for text in (
+            "Make a rectangular case for Pi 4 with no lid and 2 mm wall thickness.",
+            "Design a rectangular RPi 4 enclosure with open-top and 2 mm wall thickness.",
+            "Create a rectangular Pi 4B case with lidless and 2 mm wall thickness.",
+        ):
+            with self.subTest(text=text):
+                incoming = {"task_id": "PI4SHORT", "language": "en", "request_text": text}
+                draft = extract_design(incoming)
+                self.assertEqual(draft["board_id"], "raspberry_pi_4")
+                self.assertFalse(draft["needs_clarification"])
+                design, normalized, _, issues = ground_draft(incoming, draft)
+                gate = check_capability(design, request=normalized)
+                self.assertEqual(design["board_id"], "raspberry_pi_4")
+                self.assertIs(design["lid"]["present"], False)
+                self.assertEqual(issues, [])
+                self.assertEqual(gate["status"], "allow")
+
+        pi5 = {"task_id": "PI5", "language": "en",
+               "request_text": "Make a rectangular case for Pi 5 with no lid and 2 mm wall thickness."}
+        pi5_draft = extract_design(request("no lid; 2 mm wall thickness."))
+        pi5_design, pi5_norm, _, _ = ground_draft(pi5, pi5_draft)
+        self.assertEqual(pi5_design["board_id"], "raspberry_pi_5")
+        self.assertEqual(check_capability(pi5_design, request=pi5_norm)["status"], "unsupported")
+
+        pi400 = {"task_id": "PI400", "language": "en",
+                 "request_text": "Make a rectangular case for Raspberry Pi 400 with no lid and 2 mm wall thickness."}
+        pi400_design, _, _, _ = ground_draft(pi400, pi5_draft)
+        self.assertIsNone(pi400_design["board_id"])
+        self.assertTrue(pi400_design["needs_clarification"])
+
+    def test_general_lid_paraphrases_extract_style_and_keep_conflicts(self):
+        cases = (
+            ("a lid fixed by screws", "screwed"),
+            ("a screw-on lid", "screwed"),
+            ("a screw-fastened lid", "screwed"),
+            ("a snap-on lid", "snap_fit"),
+            ("a clip-on lid", "snap_fit"),
+            ("a lid that snaps on", "snap_fit"),
+            ("a lid that lifts off", "removable"),
+            ("a detachable lid", "removable"),
+            ("a lift-off lid", "removable"),
+        )
+        for phrase, expected_style in cases:
+            with self.subTest(phrase=phrase):
+                incoming = {
+                    "task_id": "LIDP", "language": "en",
+                    "request_text": f"Make a rectangular case for Pi 4 with {phrase} and 2 mm wall thickness.",
+                }
+                mock_draft = extract_design(incoming)
+                self.assertEqual(mock_draft["lid"], {"present": True, "style": expected_style})
+                self.assertFalse(mock_draft["needs_clarification"])
+                design, normalized, _, issues = ground_draft(incoming, mock_draft)
+                gate = check_capability(design, request=normalized)
+                self.assertEqual(design["lid"], {"present": True, "style": expected_style})
+                self.assertEqual(issues, [])
+                self.assertEqual(gate["status"], "unsupported")
+
+        conflict = {
+            "task_id": "LIDC", "language": "en",
+            "request_text": "Make a rectangular open-top case for Pi 4 with a snap-on lid and 2 mm wall thickness.",
+        }
+        draft = extract_design(request("no lid; 2 mm wall thickness."))
+        c_design, c_norm, _, c_issues = ground_draft(conflict, draft)
+        self.assertIsNone(c_design["lid"]["present"])
+        self.assertTrue(any(i["code"] == "lid_conflict" for i in c_issues))
+        self.assertEqual(check_capability(c_design, request=c_norm)["status"], "clarification_required")
+
     def test_conflicting_wall_values_are_not_selected(self):
         design, gate, _, _ = self.checked("no lid; 0.3 cm wall thickness; wall thickness of 4 mm.")
         self.assertIsNone(design["wall_thickness_mm"])

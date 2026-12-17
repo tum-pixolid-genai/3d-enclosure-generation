@@ -17,15 +17,15 @@ DEFAULT_OUTPUT_DIR = "outputs"
 ENCLOSURE = re.compile(
     r"(?:please )?(?:design|make|build|create) (?:a |an )?"
     r"(?P<shape>rectangular |round |circular |cylindrical |hexagonal |custom )?"
-    r"(?:(?P<pre_board>raspberry pi 4(?: ?model b|b)?|raspberry pi (?:5|3(?: ?model b\+?|b\+?)?|zero(?: 2(?: w)?)?|pico(?: [2w])?)|arduino(?: uno| nano| mega)?|esp32(?:-s3| s3)?|beaglebone(?: black)?|jetson nano) (?:case|enclosure)"
+    r"(?:(?P<pre_board>(?:raspberry pi|rpi|pi) 4(?: ?model b|b)?|(?:raspberry pi|rpi|pi) (?:5|3(?: ?model b\+?|b\+?)?|zero(?: 2(?: w)?)?|pico(?: [2w])?)|arduino(?: uno| nano| mega)?|esp32(?:-s3| s3)?|beaglebone(?: black)?|jetson nano) (?:case|enclosure)"
     r"|(?:case|enclosure)(?: for (?P<board>.+))?)"
 )
-PI4_BOARD = re.compile(r"^(?:a |the )?raspberry pi 4(?: ?model b|b)?$")
+PI4_BOARD = re.compile(r"^(?:a |the )?(?:raspberry pi|rpi|pi) ?4(?: ?model b|b)?$")
 KNOWN_UNSUPPORTED_BOARDS = (
-    (re.compile(r"^(?:a |an |the )?raspberry pi 5$"), "raspberry_pi_5"),
-    (re.compile(r"^(?:a |an |the )?raspberry pi 3(?: ?model b\+?|b\+?)?$"), "raspberry_pi_3"),
-    (re.compile(r"^(?:a |an |the )?raspberry pi zero(?: 2(?: w)?)?$"), "raspberry_pi_zero"),
-    (re.compile(r"^(?:a |an |the )?raspberry pi pico(?: [2w])?$"), "raspberry_pi_pico"),
+    (re.compile(r"^(?:a |an |the )?(?:raspberry pi|rpi|pi) ?5$"), "raspberry_pi_5"),
+    (re.compile(r"^(?:a |an |the )?(?:raspberry pi|rpi|pi) ?3(?: ?model b\+?|b\+?)?$"), "raspberry_pi_3"),
+    (re.compile(r"^(?:a |an |the )?(?:raspberry pi|rpi|pi) ?zero(?: 2(?: w)?)?$"), "raspberry_pi_zero"),
+    (re.compile(r"^(?:a |an |the )?(?:raspberry pi|rpi|pi) ?pico(?: [2w])?$"), "raspberry_pi_pico"),
     (re.compile(r"^(?:a |an |the )?arduino uno$"), "arduino_uno"),
     (re.compile(r"^(?:a |an |the )?arduino nano$"), "arduino_nano"),
     (re.compile(r"^(?:a |an |the )?arduino mega$"), "arduino_mega"),
@@ -66,7 +66,13 @@ COUNT = r"[0-9]+|" + "|".join(COUNT_WORDS)
 MM = r"(?:mm|millimeters?|millimetres?|cm|centimeters?|centimetres?|inches|inch|in)"
 NUMBER = r"[0-9]+(?:\.[0-9]+)?"
 SEPARATOR = r"(?:, and |[;,] ?| and )"
-LID_STYLES = {"removable": "removable", "snap-fit": "snap_fit", "screwed": "screwed"}
+LID_STYLES = {
+    "removable": "removable", "detachable": "removable", "lift-off": "removable", "lift off": "removable",
+    "snap-fit": "snap_fit", "snap fit": "snap_fit", "snap-on": "snap_fit", "snap on": "snap_fit",
+    "clip-on": "snap_fit", "clip on": "snap_fit", "press-fit": "snap_fit", "press fit": "snap_fit",
+    "screwed": "screwed", "screw-on": "screwed", "screw on": "screwed",
+    "screw-fastened": "screwed", "screw fastened": "screwed", "bolted": "screwed",
+}
 
 
 def clause(pattern):
@@ -75,8 +81,16 @@ def clause(pattern):
 
 
 SEPARATOR_PATTERN = re.compile(SEPARATOR)
-LID = clause(r"(?:a |the )?(?:(?P<style>removable|snap-fit|screwed) )?lid")
-NO_LID = clause(r"(?:no |without )(?:a |the |any )?lid")
+LID = clause(
+    r"(?:a |the )?(?:"
+    r"(?P<style>removable|detachable|lift[- ]off|snap[- ]fit|snap[- ]on|clip[- ]on|press[- ]fit|screwed|screw[- ]on|screw[- ]fastened|bolted) (?:top )?(?:lid|cover)"
+    r"|(?:top )?(?:lid|cover)(?: (?:"
+    r"(?:(?P<post_screwed>(?:(?:that|which) (?:is|are) )?(?:fixed|secured|fastened|held|attached|mounted) (?:by|with) (?:[a-z0-9]+ )?screws?|(?:with|using) (?:[a-z0-9]+ )?screws?))"
+    r"|(?P<post_snap>(?:that|which) (?:snaps?|clips?|clicks?) (?:on|in|into place|shut|closed))"
+    r"|(?P<post_rem>(?:that|which) (?:(?:lifts?|comes?|pulls?|slides?) off|can be (?:removed|lifted off|detached|taken off)|is (?:removable|detachable)))"
+    r"))?)"
+)
+NO_LID = clause(r"(?:no |without )(?:a |the |any )?(?:top )?(?:lid|cover)|lidless|open[- ]top")
 PORTS = clause(
     rf"(?P<negative>no |without )?(?:any )?(?:(?:exactly )?(?P<port_count>{COUNT}) )?(?:accessible )?(?P<ports>{PORT_LIST})"
     rf"(?: (?:openings?|ports?|cutouts?|access))?(?: (?:on|at) (?:the )?(?P<side>{SIDE})(?: side)?)?"
@@ -156,6 +170,12 @@ def parse_requirements(text, questions):
             lid_presence.add(True)
             if match["style"]:
                 lid_styles.add(LID_STYLES[match["style"]])
+            elif match["post_screwed"]:
+                lid_styles.add("screwed")
+            elif match["post_snap"]:
+                lid_styles.add("snap_fit")
+            elif match["post_rem"]:
+                lid_styles.add("removable")
         elif (match := PORTS.match(text)) and (match["negative"] or not ambiguous_negation):
             found_ports = re.findall(PORT_TYPE, match["ports"])
             raw_count = match["port_count"]
