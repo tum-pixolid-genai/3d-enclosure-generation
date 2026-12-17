@@ -2,7 +2,7 @@
 
 **Verdict: pass with warnings**
 
-Board placed by screw-hole pattern, rotated 90°, translation [120.0, 35.0, 10.0] mm. Runtime 1.1 s.
+Board placed by screw-hole pattern, rotated 90°, translation [120.0, 35.0, 10.0] mm. Runtime 2.3 s.
 
 | Level | Check | Finding |
 | --- | --- | --- |

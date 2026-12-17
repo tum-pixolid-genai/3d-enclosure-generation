@@ -255,8 +255,8 @@
     "collision_tolerance_mm3": 0.01,
     "hole_alignment_tolerance_mm": 0.3,
     "lid_hole_tolerance_mm": 0.3,
-    "wall_fail_below_mm": 0.8,
-    "wall_warn_below_mm": 1.2,
+    "wall_fail_below_mm": 1.2,
+    "wall_warn_below_mm": 1.6,
     "clearance_fail_below_mm": 0.3,
     "clearance_warn_below_mm": 1.0,
     "bridge_fail_below_mm": 1.2,
@@ -267,7 +267,7 @@
     ],
     "overhang_angle_deg": 45.0
   },
-  "runtime_s": 1.8,
+  "runtime_s": 3.1,
   "findings": [
     {
       "level": "fail",
@@ -287,7 +287,7 @@
     {
       "level": "fail",
       "check": "Wall thickness",
-      "text": "Thinnest wall is 0.6 mm (minimum 0.8 mm)."
+      "text": "Thinnest wall is 0.6 mm (minimum 1.2 mm)."
     },
     {
       "level": "warn",

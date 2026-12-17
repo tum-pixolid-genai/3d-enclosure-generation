@@ -38,7 +38,7 @@ about 30 to 40 s, because the mesh has to be turned into a solid first.
 | Mounting holes | Board hole centres vs. case hole centres | > 0.3 mm apart |
 | Connector access | A box the size of each connector face is extended outwards from the PCB edge; case or lid material in it blocks the plug | Any material in the way |
 | Lid | Lid vs. board and case; lid screw holes vs. case holes | Overlap, or holes > 0.3 mm apart |
-| Wall thickness | Rays through side walls and floor, measured perpendicular to the wall | < 0.8 mm (warning < 1.2 mm) |
+| Wall thickness | Rays through side walls and floor, measured perpendicular to the wall | < 1.2 mm, the generator's own minimum `MIN_WALL_THICKNESS_MM` (warning < 1.6 mm) |
 | Board-to-wall clearance | Rays from the PCB edges to the inner wall | < 0.3 mm (warning < 1.0 mm, Pixolid's empirical reference) |
 | Thin bridges | Material left above each connector opening | < 1.2 mm |
 | Printable body | Mesh is closed and in one piece | Not watertight or several bodies |
@@ -48,7 +48,7 @@ about 30 to 40 s, because the mesh has to be turned into a solid first.
 The limits are in `RULES` at the top of `verify_enclosure.py`. They are common FDM guidelines for a
 0.4 mm nozzle, not standards, and should be tuned to the printer that is actually used.
 
-## Results (2026-11-28)
+## Results (2026-11-28, rerun 2026-12-17)
 
 Each broken case changes one thing in the correct reference case. Full table:
 `results/failure_cases.md`; one report per case in `results/`.
@@ -103,7 +103,7 @@ An LLM repair step can replace `repair()` later.
 | Thin bridge | open the wall above the opening to the top edge |
 | Connector access | cut openings; then also open connectors up to 0.6 / 1.2 mm from the wall; then enlarge a short cavity so the lid screw bosses clear the openings |
 
-### Results (2026-11-28)
+### Results (2026-11-28, rerun 2026-12-17)
 
 | Set | Pass on 1st attempt | Pass after retry | Avg. attempts | False successes |
 | --- | --- | --- | --- | --- |
@@ -126,6 +126,10 @@ How to read this:
   the current pipeline settings (scenario S0: micro-HDMI blocked).
 - All scenarios are generated here. They test the loop, not the agent's real outputs; running the
   loop on the agent's designs is the next step.
+- 2026-12-17: the wall rule was raised from 0.8 mm to the generator's own 1.2 mm minimum. All
+  counts above stayed the same, but under the old rule 9 final designs (seed 7: R02, R15, R20;
+  seed 11: R10, R11, R12, R16, R22, R25) passed with 1.0 mm walls. They are now repaired to 2.0 mm.
+  The failure cases are unchanged: all 8 defects are still caught.
 
 Files: `results/retry_results.*`, `results/retry_random_seed7.*`, `results/retry_random_seed11.*`
 (`.json` holds every attempt with its parameters, self-check, verdict and repairs).

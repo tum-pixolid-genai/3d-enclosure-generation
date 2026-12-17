@@ -37,6 +37,7 @@ from geometry.assembly_verification import (
     validate_cad_geometry,
 )
 from geometry.board_data import get_board_data
+from geometry.checks import MIN_WALL_THICKNESS_MM
 
 # ---------------------------------------------------------------------------
 # Rules. Values are common FDM guidelines for a 0.4 mm nozzle, not standards:
@@ -46,8 +47,9 @@ RULES = {
     "collision_tolerance_mm3": 0.01,      # overlap below this counts as touching
     "hole_alignment_tolerance_mm": 0.3,   # board hole vs enclosure hole centre
     "lid_hole_tolerance_mm": 0.3,         # lid hole vs enclosure hole centre
-    "wall_fail_below_mm": 0.8,            # 2 extrusion lines
-    "wall_warn_below_mm": 1.2,            # 3 extrusion lines
+    "wall_fail_below_mm": MIN_WALL_THICKNESS_MM,  # 1.2 mm, 3 extrusion lines: same minimum as
+                                                  # the generator and backend (geometry/checks.py)
+    "wall_warn_below_mm": 1.6,            # 4 extrusion lines
     "clearance_fail_below_mm": 0.3,       # board edge to inner wall
     "clearance_warn_below_mm": 1.0,       # 1 mm: empirical reference from Pixolid
     "bridge_fail_below_mm": 1.2,          # material left above a connector opening

@@ -597,10 +597,12 @@
           "Collision",
           "Connector access",
           "Lid screws",
-          "Mounting holes"
+          "Mounting holes",
+          "Wall thickness"
         ],
         "false_success": false,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "add standoffs under the board",
           "lid screw holes back onto the case bosses"
         ]
@@ -611,7 +613,7 @@
           "inner_width_mm": 88.7,
           "inner_length_mm": 58.9,
           "inner_height_mm": 18.5,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.0,
           "open_thin_bridges": false,
@@ -643,7 +645,7 @@
           "inner_width_mm": 88.7,
           "inner_length_mm": 58.9,
           "inner_height_mm": 20.5,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.0,
           "open_thin_bridges": false,
@@ -675,7 +677,7 @@
           "inner_width_mm": 88.7,
           "inner_length_mm": 58.9,
           "inner_height_mm": 22.5,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.0,
           "open_thin_bridges": false,
@@ -809,10 +811,12 @@
           "Clearance",
           "Collision",
           "Connector access",
-          "Printability"
+          "Printability",
+          "Wall thickness"
         ],
         "false_success": false,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "cavity -> 87.0 x 58.0 mm (1.0 mm per side)"
         ]
       },
@@ -822,7 +826,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 23.6,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.0,
           "open_thin_bridges": true,
@@ -853,7 +857,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 23.6,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.6,
           "open_thin_bridges": true,
@@ -909,10 +913,12 @@
           "Clearance",
           "Collision",
           "Connector access",
-          "Mounting holes"
+          "Mounting holes",
+          "Wall thickness"
         ],
         "false_success": false,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "move standoffs to the board's hole pattern",
           "cavity -> 87.0 x 58.0 mm (1.0 mm per side)"
         ]
@@ -923,7 +929,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 22.3,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.6,
           "open_thin_bridges": true,
@@ -981,10 +987,12 @@
           "Clearance",
           "Collision",
           "Connector access",
-          "Lid screws"
+          "Lid screws",
+          "Wall thickness"
         ],
         "false_success": false,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "cavity -> 87.0 x 58.0 mm (1.0 mm per side)",
           "lid screw holes back onto the case bosses"
         ]
@@ -995,7 +1003,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 20.8,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.0,
           "open_thin_bridges": false,
@@ -1026,7 +1034,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 20.8,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.6,
           "open_thin_bridges": false,
@@ -1319,10 +1327,12 @@
           "Clearance",
           "Collision",
           "Connector access",
-          "Mounting holes"
+          "Mounting holes",
+          "Wall thickness"
         ],
         "false_success": false,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "move standoffs to the board's hole pattern",
           "cavity -> 87.0 x 58.0 mm (1.0 mm per side)"
         ]
@@ -1333,7 +1343,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 23.3,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.0,
           "open_thin_bridges": false,
@@ -1364,7 +1374,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 58.0,
           "inner_height_mm": 23.3,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.6,
           "open_thin_bridges": false,
@@ -1905,10 +1915,12 @@
         "failed_checks": [
           "Connector access",
           "Lid",
-          "Mounting holes"
+          "Mounting holes",
+          "Wall thickness"
         ],
         "false_success": false,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "move standoffs to the board's hole pattern",
           "cavity height +2 mm -> 21.0 mm"
         ]
@@ -1919,7 +1931,7 @@
           "inner_width_mm": 85.7,
           "inner_length_mm": 59.8,
           "inner_height_mm": 21.0,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.6,
           "open_thin_bridges": false,
@@ -1950,7 +1962,7 @@
           "inner_width_mm": 85.7,
           "inner_length_mm": 59.8,
           "inner_height_mm": 21.0,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 1.2,
           "open_thin_bridges": false,
@@ -2249,10 +2261,12 @@
         "failed_checks": [
           "Collision",
           "Connector access",
-          "Mounting holes"
+          "Mounting holes",
+          "Wall thickness"
         ],
         "false_success": true,
         "repairs_for_next_attempt": [
+          "walls 1.0 -> 2.0 mm",
           "add standoffs under the board",
           "cavity -> 87.0 x 59.6 mm (1.0 mm per side)"
         ]
@@ -2263,7 +2277,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 59.6,
           "inner_height_mm": 22.6,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 0.6,
           "open_thin_bridges": false,
@@ -2294,7 +2308,7 @@
           "inner_width_mm": 87.0,
           "inner_length_mm": 59.6,
           "inner_height_mm": 22.6,
-          "wall_mm": 1.0,
+          "wall_mm": 2.0,
           "openings": true,
           "opening_reach_mm": 1.2,
           "open_thin_bridges": false,

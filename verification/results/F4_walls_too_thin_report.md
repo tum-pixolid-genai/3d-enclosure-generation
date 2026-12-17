@@ -2,14 +2,14 @@
 
 **Verdict: fail**
 
-Board placed by screw-hole pattern, rotated 0°, translation [-42.5, -28.0, -7.5] mm. Runtime 1.8 s.
+Board placed by screw-hole pattern, rotated 0°, translation [-42.5, -28.0, -7.5] mm. Runtime 3.1 s.
 
 | Level | Check | Finding |
 | --- | --- | --- |
 | fail | Collision | Board overlaps the enclosure by 1.076577 mm³ (Ethernet, USB 2.0 / 3.0 (lower pair)). |
 | fail | Connector access | Ethernet is blocked (0.846 mm³ in the way). |
 | fail | Connector access | USB 2.0 / 3.0 (lower pair) is blocked (2.87 mm³ in the way). |
-| fail | Wall thickness | Thinnest wall is 0.6 mm (minimum 0.8 mm). |
+| fail | Wall thickness | Thinnest wall is 0.6 mm (minimum 1.2 mm). |
 | warn | Overhangs | 90.9 mm² of downward-facing surface needs bridging or supports when printed upright. |
 
 ## Measurements

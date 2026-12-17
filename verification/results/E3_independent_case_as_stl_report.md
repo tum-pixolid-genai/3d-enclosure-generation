@@ -2,7 +2,7 @@
 
 **Verdict: pass with warnings**
 
-Board placed by centred (no screw-hole pattern found), rotated 90°, translation [119.0, 35.0, 10.0] mm. Runtime 32.2 s.
+Board placed by centred (no screw-hole pattern found), rotated 90°, translation [119.0, 35.0, 10.0] mm. Runtime 41.0 s.
 
 | Level | Check | Finding |
 | --- | --- | --- |
