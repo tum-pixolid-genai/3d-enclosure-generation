@@ -330,6 +330,47 @@ class GroundingTests(unittest.TestCase):
         self.assertFalse(mock_open["needs_clarification"])
         self.assertEqual(check_capability(mock_open, request=open_top)["status"], "allow")
 
+    def test_natural_opener_and_comma_spec_list_pass_cross_check(self):
+        p001 = {
+            "task_id": "P001-DIAG", "language": "en",
+            "request_text": "I need a rectangular case for a Raspberry Pi 4 with a lid fixed by screws.",
+        }
+        p001_mock = extract_design(p001)
+        self.assertEqual(p001_mock["board_id"], "raspberry_pi_4")
+        self.assertEqual(p001_mock["case_shape"], "rectangular")
+        self.assertEqual(p001_mock["lid"], {"present": True, "style": "screwed"})
+        self.assertFalse(p001_mock["needs_clarification"])
+        p001_design, p001_norm, _, p001_issues = ground_draft(p001, p001_mock)
+        p001_gate = check_capability(p001_design, request=p001_norm)
+        self.assertEqual(p001_issues, [])
+        self.assertNotIn("The original request is outside the verified simple patterns.", p001_gate["review_reasons"])
+
+        p014 = {
+            "task_id": "P014-DIAG", "language": "en",
+            "request_text": "Raspberry Pi 4, rectangular case, no lid, wall thickness of 3 mm.",
+        }
+        p014_mock = extract_design(p014)
+        self.assertEqual(p014_mock["board_id"], "raspberry_pi_4")
+        self.assertEqual(p014_mock["case_shape"], "rectangular")
+        self.assertEqual(p014_mock["lid"], {"present": False, "style": "unspecified"})
+        self.assertEqual(p014_mock["wall_thickness_mm"], 3.0)
+        self.assertFalse(p014_mock["needs_clarification"])
+        p014_design, p014_norm, _, p014_issues = ground_draft(p014, p014_mock)
+        p014_gate = check_capability(p014_design, request=p014_norm)
+        self.assertEqual(p014_issues, [])
+        self.assertEqual(p014_gate["status"], "allow")
+        self.assertTrue(p014_gate["allow_geometry"])
+
+        # Spec list with an unknown clause must still be blocked for review.
+        unsafe_list = {
+            "task_id": "LIST-UNSAFE", "language": "en",
+            "request_text": "Raspberry Pi 4, rectangular case, no lid, wall thickness of 3 mm, waterproof gasket.",
+        }
+        u_mock = extract_design(unsafe_list)
+        self.assertTrue(u_mock["needs_clarification"])
+        u_design, u_norm, _, _ = ground_draft(unsafe_list, p014_mock)
+        self.assertEqual(check_capability(u_design, request=u_norm)["status"], "review_required")
+
     def test_conflicting_wall_values_are_not_selected(self):
         design, gate, _, _ = self.checked("no lid; 0.3 cm wall thickness; wall thickness of 4 mm.")
         self.assertIsNone(design["wall_thickness_mm"])

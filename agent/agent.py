@@ -14,8 +14,14 @@ DEFAULT_REQUEST = "examples/my_first_request.json"
 DEFAULT_OUTPUT_DIR = "outputs"
 
 # Full phrases and explicit boundaries keep isolated keywords from becoming requirements.
+OPENER = (
+    r"(?:(?:please )?(?:design|make|build|create|generate|give me|prepare|produce) "
+    r"|(?:i )?(?:need|want|would like|'d like) "
+    r"|(?:can|could) you (?:please )?(?:design|make|build|create|generate|give me) "
+    r")?"
+)
 ENCLOSURE = re.compile(
-    r"(?:please )?(?:design|make|build|create) (?:a |an )?"
+    rf"{OPENER}(?:a |an )?"
     r"(?P<pre_no_lid>open[- ]top |lidless )?"
     r"(?P<shape>rectangular |round |circular |cylindrical |hexagonal |custom )?"
     r"(?P<post_no_lid>open[- ]top |lidless )?"
@@ -292,6 +298,16 @@ def parse_requirements(text, questions):
     }
 
 
+def resolve_board_name(board):
+    board = (board or "").strip()
+    if PI4_BOARD.fullmatch(board):
+        return "raspberry_pi_4"
+    for pattern, canonical in KNOWN_UNSUPPORTED_BOARDS:
+        if pattern.fullmatch(board):
+            return canonical
+    return None
+
+
 def extract_design(request):
     """Extract a draft from a Schema-validated request without reading or writing files."""
     questions = []
@@ -308,7 +324,7 @@ def extract_design(request):
             clean_sentences.append(sentence.strip())
     if has_injection:
         questions.append(INJECTION_QUESTION)
-    text = LEADING_NOISE.sub("", " ".join(clean_sentences)).removesuffix(".")
+    text = LEADING_NOISE.sub("", " ".join(clean_sentences)).rstrip(".?!")
 
     if request.get("language", "en") != "en":
         questions.append("Could you provide the enclosure request in English?")
@@ -323,16 +339,39 @@ def extract_design(request):
             if match["shape"]:
                 raw_shape = match["shape"].strip()
                 shape = "rectangular" if raw_shape == "rectangular" else "custom"
-            board = (match["pre_board"] or match["board"] or "").strip()
-            if PI4_BOARD.fullmatch(board):
-                board_id = "raspberry_pi_4"
-            else:
-                for pattern, canonical in KNOWN_UNSUPPORTED_BOARDS:
-                    if pattern.fullmatch(board):
-                        board_id = canonical
-                        break
+            board_id = resolve_board_name(match["pre_board"] or match["board"])
         else:
-            if not PROMPT_INJECTION.search(head):
+            # Support structured comma/semicolon spec lists (e.g. "Raspberry Pi 4, rectangular case, no lid, ...")
+            # while passing any unrecognized chunk to parse_requirements so nothing is silently dropped.
+            parts = [part.strip() for part in re.split(r"\s*[;,]\s*", text) if part.strip()]
+            boards = set()
+            shapes = set()
+            extra_reqs = []
+            case_seen = False
+            for part in parts:
+                if m := ENCLOSURE.fullmatch(part):
+                    case_seen = True
+                    if m["pre_no_lid"] or m["post_no_lid"]:
+                        extra_reqs.append("no lid")
+                    if m["shape"]:
+                        raw_shape = m["shape"].strip()
+                        shapes.add("rectangular" if raw_shape == "rectangular" else "custom")
+                    b = resolve_board_name(m["pre_board"] or m["board"])
+                    if b:
+                        boards.add(b)
+                elif b := resolve_board_name(part):
+                    boards.add(b)
+                else:
+                    extra_reqs.append(part)
+            if case_seen and boards:
+                if len(boards) == 1:
+                    board_id = next(iter(boards))
+                if len(shapes) == 1:
+                    shape = next(iter(shapes))
+                elif len(shapes) > 1:
+                    questions.append("Which single enclosure shape is required?")
+                requirements = "; ".join(extra_reqs)
+            elif not PROMPT_INJECTION.search(head):
                 questions.append("Could you specify the enclosure and board using 'Make a case for Raspberry Pi 4'?")
         if board_id is None:
             questions.append("Which supported board should the enclosure fit? The Mock currently recognizes Raspberry Pi 4.")
