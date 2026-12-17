@@ -1,0 +1,622 @@
+{
+  "benchmark_version": "paraphrase-v0.1 (draft, 15 Dec 2026)",
+  "note": "30 Raspberry Pi 4 tasks that say the same things as the original benchmark in different words (lid, wall, ports, holes), plus 4 clarification tasks. Same fields as tasks.json, so the existing scripts run unchanged. Expected values were drafted with Claude's help and must be reviewed by the benchmark author before the results are reported.",
+  "n_tasks": 30,
+  "tasks": [
+    {
+      "task_id": "BM-PI4-P001",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P001",
+        "request_text": "I need a rectangular case for a Raspberry Pi 4 with a lid fixed by screws.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P002",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P002",
+        "request_text": "Rectangular Pi 4 enclosure, the lid should be held on with screws.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P003",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P003",
+        "request_text": "Please make a rectangular Raspberry Pi 4 case with a screw-on lid.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P004",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P004",
+        "request_text": "Rectangular case for Raspberry Pi 4, lid secured with four screws.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P005",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P005",
+        "request_text": "Make a rectangular box for a Raspberry Pi 4 whose cover snaps on.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "snap_fit",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P006",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P006",
+        "request_text": "Rectangular Raspberry Pi 4 case with a snap-on lid, please.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "snap_fit",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P007",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P007",
+        "request_text": "Rectangular enclosure for the Pi 4 with a lid I can simply take off.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P008",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P008",
+        "request_text": "I want a rectangular Raspberry Pi 4 case with a lid that lifts off.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P009",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P009",
+        "request_text": "Rectangular Raspberry Pi 4 case, open top, no cover.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "none",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P010",
+      "board_id": "raspberry_pi_4",
+      "category": "para_lid",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P010",
+        "request_text": "A rectangular Raspberry Pi 4 box without any lid, please.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "none",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P011",
+      "board_id": "raspberry_pi_4",
+      "category": "para_wall",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P011",
+        "request_text": "Rectangular Raspberry Pi 4 case with a screwed lid and walls exactly 2 mm thick.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": 2.0
+      }
+    },
+    {
+      "task_id": "BM-PI4-P012",
+      "board_id": "raspberry_pi_4",
+      "category": "para_wall",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P012",
+        "request_text": "Make a rectangular Pi 4 enclosure, removable lid, 3 mm walls.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": 3.0
+      }
+    },
+    {
+      "task_id": "BM-PI4-P013",
+      "board_id": "raspberry_pi_4",
+      "category": "para_wall",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P013",
+        "request_text": "Rectangular Raspberry Pi 4 case with a snap-fit lid; the wall thickness should be 2.5 mm.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "snap_fit",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": 2.5
+      }
+    },
+    {
+      "task_id": "BM-PI4-P014",
+      "board_id": "raspberry_pi_4",
+      "category": "para_wall",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P014",
+        "request_text": "Raspberry Pi 4, rectangular case, no lid, wall thickness of 3 mm.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "none",
+        "ports": [],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": 3.0
+      }
+    },
+    {
+      "task_id": "BM-PI4-P015",
+      "board_id": "raspberry_pi_4",
+      "category": "para_ports",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P015",
+        "request_text": "Rectangular Pi 4 case with a screwed lid and an opening for the USB ports on the front side.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [
+          {
+            "port": "usb",
+            "side": "front"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P016",
+      "board_id": "raspberry_pi_4",
+      "category": "para_ports",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P016",
+        "request_text": "Rectangular Raspberry Pi 4 case, removable lid, with the Ethernet port accessible through the back wall.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [
+          {
+            "port": "ethernet",
+            "side": "back"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P017",
+      "board_id": "raspberry_pi_4",
+      "category": "para_ports",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P017",
+        "request_text": "Rectangular Pi 4 enclosure with a snap-fit lid; cut openings for HDMI on the left side.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "snap_fit",
+        "ports": [
+          {
+            "port": "hdmi",
+            "side": "left"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P018",
+      "board_id": "raspberry_pi_4",
+      "category": "para_ports",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P018",
+        "request_text": "Rectangular Raspberry Pi 4 case with a removable lid, power on the right side and USB on the front side.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [
+          {
+            "port": "power",
+            "side": "right"
+          },
+          {
+            "port": "usb",
+            "side": "front"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P019",
+      "board_id": "raspberry_pi_4",
+      "category": "para_ports",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P019",
+        "request_text": "Rectangular Pi 4 case, screwed lid, with openings for Ethernet and HDMI on the back.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [
+          {
+            "port": "ethernet",
+            "side": "back"
+          },
+          {
+            "port": "hdmi",
+            "side": "back"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P020",
+      "board_id": "raspberry_pi_4",
+      "category": "para_holes",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P020",
+        "request_text": "Rectangular Raspberry Pi 4 case with a removable lid and two holes so I can hang it on a wall.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [],
+        "wall_mount_holes": 2,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P021",
+      "board_id": "raspberry_pi_4",
+      "category": "para_holes",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P021",
+        "request_text": "Rectangular Pi 4 enclosure with a snap-fit lid and one wall-mount hole.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "snap_fit",
+        "ports": [],
+        "wall_mount_holes": 1,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P022",
+      "board_id": "raspberry_pi_4",
+      "category": "para_holes",
+      "difficulty": "medium",
+      "request": {
+        "task_id": "BM-PI4-P022",
+        "request_text": "Rectangular Raspberry Pi 4 case, screwed lid, four mounting holes for the wall.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [],
+        "wall_mount_holes": 4,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P023",
+      "board_id": "raspberry_pi_4",
+      "category": "para_mixed",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P023",
+        "request_text": "Hi! I'm printing a case for my Raspberry Pi 4 and I'd like it rectangular. The lid has to be fixed by screws, the walls 2 mm thick, and please open the front wall for USB.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "screwed",
+        "ports": [
+          {
+            "port": "usb",
+            "side": "front"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": 2.0
+      }
+    },
+    {
+      "task_id": "BM-PI4-P024",
+      "board_id": "raspberry_pi_4",
+      "category": "para_mixed",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P024",
+        "request_text": "With 3 mm walls and a lid you can take off, make a rectangular Raspberry Pi 4 case with Ethernet on the back and two wall-mount holes.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "removable",
+        "ports": [
+          {
+            "port": "ethernet",
+            "side": "back"
+          }
+        ],
+        "wall_mount_holes": 2,
+        "wall_thickness_mm": 3.0
+      }
+    },
+    {
+      "task_id": "BM-PI4-P025",
+      "board_id": "raspberry_pi_4",
+      "category": "para_mixed",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P025",
+        "request_text": "Walls 2 mm, snap-on lid, USB openings on the right: rectangular Pi 4 enclosure please.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "snap_fit",
+        "ports": [
+          {
+            "port": "usb",
+            "side": "right"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": 2.0
+      }
+    },
+    {
+      "task_id": "BM-PI4-P026",
+      "board_id": "raspberry_pi_4",
+      "category": "para_mixed",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P026",
+        "request_text": "Rectangular case for my Raspberry Pi 4. No lid. I want the HDMI opening on the left and power on the left too.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": false,
+        "lid": "none",
+        "ports": [
+          {
+            "port": "hdmi",
+            "side": "left"
+          },
+          {
+            "port": "power",
+            "side": "left"
+          }
+        ],
+        "wall_mount_holes": 0,
+        "wall_thickness_mm": null
+      }
+    },
+    {
+      "task_id": "BM-PI4-P027",
+      "board_id": "raspberry_pi_4",
+      "category": "para_clarify",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P027",
+        "request_text": "Rectangular Raspberry Pi 4 case with a screwed lid and also a snap-fit lid.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": true,
+        "reason": "conflicting lid instructions"
+      }
+    },
+    {
+      "task_id": "BM-PI4-P028",
+      "board_id": "raspberry_pi_4",
+      "category": "para_clarify",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P028",
+        "request_text": "Can you make a small box for my Raspberry Pi?",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": true,
+        "reason": "Raspberry Pi model not named"
+      }
+    },
+    {
+      "task_id": "BM-PI4-P029",
+      "board_id": "raspberry_pi_4",
+      "category": "para_clarify",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P029",
+        "request_text": "Rectangular Raspberry Pi 4 case with a lid and walls that are not too thin and not too thick.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": true,
+        "reason": "wall thickness not checkable; lid style not stated"
+      }
+    },
+    {
+      "task_id": "BM-PI4-P030",
+      "board_id": "raspberry_pi_4",
+      "category": "para_clarify",
+      "difficulty": "hard",
+      "request": {
+        "task_id": "BM-PI4-P030",
+        "request_text": "Rectangular Raspberry Pi 4 case with a removable lid and a USB opening on the top.",
+        "language": "en"
+      },
+      "expected": {
+        "board_id": "raspberry_pi_4",
+        "needs_clarification": true,
+        "reason": "'top' is not one of the supported sides"
+      }
+    }
+  ]
+}

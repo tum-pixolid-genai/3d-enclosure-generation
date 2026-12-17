@@ -1,0 +1,9 @@
+task_id,board_id,category,expects_clarification,http_status,status,error_code,gate_status,system_says_done,spec_match,false_done,seconds,got_board,got_lid,got_ports,got_holes,got_wall,got_asked,exp_lid,exp_ports,exp_holes,exp_wall,geometry_scope,assembly_validated,all_cutouts_applied,assembly_checks_match
+BM-PI4-P002R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,False,False,5.57,raspberry_pi_4,unspecified,,0,,False,screwed,,0,,,,,
+BM-PI4-P007R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,False,False,5.32,raspberry_pi_4,unspecified,,0,,False,removable,,0,,,,,
+BM-PI4-P012R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,True,False,5.28,raspberry_pi_4,removable,,0,3.0,False,removable,,0,3.0,,,,
+BM-PI4-P015R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,True,False,7.02,raspberry_pi_4,screwed,usb@front,0,,False,screwed,usb@front,0,,,,,
+BM-PI4-P017R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,True,False,6.69,raspberry_pi_4,snap_fit,hdmi@left,0,,False,snap_fit,hdmi@left,0,,,,,
+BM-PI4-P019R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,True,False,8.12,raspberry_pi_4,screwed,ethernet@back;hdmi@back,0,,False,screwed,ethernet@back;hdmi@back,0,,,,,
+BM-PI4-P021R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,True,False,5.25,raspberry_pi_4,snap_fit,,1,,False,snap_fit,,1,,,,,
+BM-PI4-P025R,raspberry_pi_4,followup_board_name,False,200,unsupported,,unsupported,False,False,False,6.82,raspberry_pi_4,unspecified,usb@right,0,2.0,False,snap_fit,usb@right,0,2.0,,,,
