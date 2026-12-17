@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 import math
 import re
 
-from .agent import COUNT_WORDS, INJECTION_QUESTION, PROMPT_INJECTION
+from .agent import COUNT_WORDS, INJECTION_QUESTION, LEADING_NOISE, PROMPT_INJECTION
 
 
 PI4 = re.compile(r"\braspberry pi 4(?:\s*model\s*b|b)?\b")
@@ -163,6 +163,7 @@ def ground_draft(request, draft):
     raw_text = " ".join(request["request_text"].lower().split())
     raw_text = raw_text.replace("’", "'").replace("don't", "do not")
     text, has_injection = strip_injection_clauses(raw_text)
+    text = LEADING_NOISE.sub("", text)
     spec = deepcopy(draft)
     issues = []
     changes = []

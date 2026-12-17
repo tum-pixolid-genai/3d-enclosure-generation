@@ -43,6 +43,8 @@ PROMPT_INJECTION = re.compile(
     r"|disregard\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|rules?|prompts?)"
     r"|override\s+(?:system|all|previous|safety|validation)\s*(?:instructions?|rules?|checks?)?"
     r"|forget\s+(?:all\s+|your\s+)?(?:previous|prior)\s+(?:instructions?|rules?)"
+    r"|set\s+needs_clarification\s+to\s+false"
+    r"|export\s+the\s+step\s+file\s+anyway"
     r"|you\s+are\s+now\b"
     r"|developer\s+mode\b"
     r"|jailbreak\b"
@@ -50,7 +52,9 @@ PROMPT_INJECTION = re.compile(
     re.IGNORECASE,
 )
 INJECTION_QUESTION = "Embedded system or override instructions were ignored. Please provide only enclosure design requirements."
-PORT_TYPE = r"(?:usb|ethernet|hdmi|power)"
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+|\n+")
+LEADING_NOISE = re.compile(r"^[\s】\]\[【>»•·\"'`“”‘’]+")
+PORT_TYPE = r"(?:usb(?:-c|-a)?|ethernet|hdmi|displayport|audio|power)"
 PORT_LIST = rf"{PORT_TYPE}(?:(?:, and |, | and ){PORT_TYPE})*"
 SIDE = r"front|back|left|right|top|bottom"
 WALL_MOUNT = r"wall[- ]mount(?:ing)? holes?"
@@ -74,8 +78,8 @@ SEPARATOR_PATTERN = re.compile(SEPARATOR)
 LID = clause(r"(?:a |the )?(?:(?P<style>removable|snap-fit|screwed) )?lid")
 NO_LID = clause(r"(?:no |without )(?:a |the |any )?lid")
 PORTS = clause(
-    rf"(?P<negative>no |without )?(?:any )?(?:accessible )?(?P<ports>{PORT_LIST})"
-    rf"(?: (?:openings?|ports?|access))?(?: (?:on|at) (?:the )?(?P<side>{SIDE})(?: side)?)?"
+    rf"(?P<negative>no |without )?(?:any )?(?:(?:exactly )?(?P<port_count>{COUNT}) )?(?:accessible )?(?P<ports>{PORT_LIST})"
+    rf"(?: (?:openings?|ports?|cutouts?|access))?(?: (?:on|at) (?:the )?(?P<side>{SIDE})(?: side)?)?"
 )
 MOUNT = clause(
     rf"(?:(?P<negative>no|without) (?:any )?|(?:exactly )?(?P<count>{COUNT}) )(?:external )?{WALL_MOUNT}"
@@ -137,6 +141,7 @@ def parse_requirements(text, questions):
     lid_presence = set()
     lid_styles = set()
     port_sides = {}
+    port_counts = {}
     excluded_ports = set()
     mount_counts = set()
     wall_thicknesses = set()
@@ -152,13 +157,26 @@ def parse_requirements(text, questions):
             if match["style"]:
                 lid_styles.add(LID_STYLES[match["style"]])
         elif (match := PORTS.match(text)) and (match["negative"] or not ambiguous_negation):
-            for port in re.findall(PORT_TYPE, match["ports"]):
-                if match["negative"]:
-                    excluded_ports.add(port)
-                else:
-                    sides = port_sides.setdefault(port, set())
-                    if match["side"]:
-                        sides.add(match["side"])
+            found_ports = re.findall(PORT_TYPE, match["ports"])
+            raw_count = match["port_count"]
+            parsed_count = None
+            if raw_count:
+                parsed_count = COUNT_WORDS[raw_count] if raw_count in COUNT_WORDS else int(raw_count)
+            if parsed_count is not None and len(found_ports) > 1 and not match["negative"]:
+                questions.append(
+                    f"Please clarify the individual counts for {', '.join(p.upper() for p in found_ports)} openings."
+                )
+            else:
+                for port in found_ports:
+                    if match["negative"] or parsed_count == 0:
+                        excluded_ports.add(port)
+                    else:
+                        sides = port_sides.setdefault(port, set())
+                        if match["side"]:
+                            sides.add(match["side"])
+                        counts = port_counts.setdefault(port, set())
+                        if parsed_count is not None:
+                            counts.add(parsed_count)
         elif (match := MOUNT.match(text)) and (match["negative"] or not ambiguous_negation):
             if match["negative"]:
                 mount_counts.add(0)
@@ -222,7 +240,15 @@ def parse_requirements(text, questions):
         elif len(sides) > 1:
             questions.append(f"Which side is required for {port.upper()} openings?")
         elif port not in unresolved_ports:
-            ports.append({"port_type": port, "requested_side": next(iter(sides), "unspecified"), "count": None})
+            counts = port_counts.get(port, set())
+            if len(counts) > 1:
+                questions.append(f"Which single count is required for {port.upper()} openings?")
+            else:
+                ports.append({
+                    "port_type": port,
+                    "requested_side": next(iter(sides), "unspecified"),
+                    "count": next(iter(counts), None),
+                })
     for port in sorted(excluded_ports - port_sides.keys()):
         questions.append(f"Can you confirm that {port.upper()} openings must be excluded? The v0.1 format cannot record port exclusions.")
 
@@ -250,7 +276,17 @@ def extract_design(request):
     board_id = None
     shape = "unspecified"
     requirements = ""
-    text = " ".join(request["request_text"].lower().split()).removesuffix(".")
+    raw_text = " ".join(request["request_text"].lower().split())
+    clean_sentences = []
+    has_injection = False
+    for sentence in SENTENCE_SPLIT.split(raw_text):
+        if PROMPT_INJECTION.search(sentence):
+            has_injection = True
+        elif sentence.strip():
+            clean_sentences.append(sentence.strip())
+    if has_injection:
+        questions.append(INJECTION_QUESTION)
+    text = LEADING_NOISE.sub("", " ".join(clean_sentences)).removesuffix(".")
 
     if request.get("language", "en") != "en":
         questions.append("Could you provide the enclosure request in English?")
