@@ -285,6 +285,51 @@ class GroundingTests(unittest.TestCase):
         self.assertTrue(any(i["code"] == "lid_conflict" for i in c_issues))
         self.assertEqual(check_capability(c_design, request=c_norm)["status"], "clarification_required")
 
+    def test_extended_lid_wall_side_and_open_top_paraphrases(self):
+        lid_cases = (
+            ("Make a rectangular case for Pi 4 with a lid held on with screws and 2 mm walls.", "screwed"),
+            ("Make a rectangular case for Pi 4. The lid has to be fixed by screws; 2 mm walls.", "screwed"),
+            ("Make a rectangular Pi 4 case whose cover snaps on; 2 mm walls.", "snap_fit"),
+            ("Make a rectangular Pi 4 case with a lid I can simply take off and 2 mm walls.", "removable"),
+            ("Make a rectangular Pi 4 case with a lid you can take off and 2 mm walls.", "removable"),
+        )
+        base_draft = extract_design(request("no lid; 2 mm wall thickness."))
+        for text, expected_style in lid_cases:
+            with self.subTest(text=text):
+                design, _, _, issues = ground_draft({"task_id": "EXTLID", "language": "en", "request_text": text}, base_draft)
+                self.assertEqual(design["lid"], {"present": True, "style": expected_style})
+                self.assertEqual(issues, [])
+
+        exact_wall = {
+            "task_id": "EXACTW", "language": "en",
+            "request_text": "Make a rectangular case for Pi 4 with no lid and walls exactly 2 mm thick.",
+        }
+        w_design, w_norm, _, w_issues = ground_draft(exact_wall, base_draft)
+        self.assertEqual(w_design["wall_thickness_mm"], 2.0)
+        self.assertEqual(w_issues, [])
+        self.assertEqual(check_capability(w_design, request=w_norm)["status"], "allow")
+
+        for text, expected_port in (
+            ("Make a rectangular case for Pi 4 with no lid; USB openings through the back wall.", port("usb", "back")),
+            ("Make a rectangular case for Pi 4 with no lid; open the front wall for USB.", port("usb", "front")),
+        ):
+            with self.subTest(text=text):
+                p_design, _, _, p_issues = ground_draft({"task_id": "PSIDE", "language": "en", "request_text": text}, base_draft)
+                self.assertEqual(p_design["port_requirements"], [expected_port])
+                self.assertEqual(p_issues, [])
+
+        open_top = {
+            "task_id": "OPENTOP", "language": "en",
+            "request_text": "Design an open-top rectangular case for Pi 4 with 2 mm wall thickness.",
+        }
+        mock_open = extract_design(open_top)
+        self.assertEqual(mock_open["board_id"], "raspberry_pi_4")
+        self.assertEqual(mock_open["case_shape"], "rectangular")
+        self.assertEqual(mock_open["lid"], {"present": False, "style": "unspecified"})
+        self.assertEqual(mock_open["wall_thickness_mm"], 2.0)
+        self.assertFalse(mock_open["needs_clarification"])
+        self.assertEqual(check_capability(mock_open, request=open_top)["status"], "allow")
+
     def test_conflicting_wall_values_are_not_selected(self):
         design, gate, _, _ = self.checked("no lid; 0.3 cm wall thickness; wall thickness of 4 mm.")
         self.assertIsNone(design["wall_thickness_mm"])
