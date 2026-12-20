@@ -6,10 +6,10 @@ from geometry.snap_fit_model import generate_snap_fit
 from geometry.assembly_verification import detect_collision
 
 
-def generate_ventilation(step_path, output='ventilation_results', enabled=True):
+def generate_ventilation(step_path, output='ventilation_results', enabled=True, joint_style='external'):
     out = Path(output)
     base = out / 'snap_fit'
-    snap = generate_snap_fit(step_path, str(base))
+    snap = generate_snap_fit(step_path, str(base), joint_style=joint_style)
     lower = cq.importers.importStep(str(base/'lower.step'))
     upper = cq.importers.importStep(str(base/'upper.step'))
     board = cq.importers.importStep(str(base/'split/envelope/board_aligned.step'))
@@ -39,6 +39,7 @@ def generate_ventilation(step_path, output='ventilation_results', enabled=True):
     inter = detect_collision(lower,upper)
     valid = all(c['geometry_valid'] and not c['collision']['collision_detected'] for c in checks.values()) and not inter['collision_detected']
     result = dict(ventilation=enabled,slot_count=len(slots),slots=slots,open_area_mm2=len(slots)*width*length,nominal_bridge_mm=pitch-width if enabled else None,checks=checks,inter_half_collision=inter,static_geometry_valid=valid,thermal_performance_verified=False,physical_snap_fit_verified=False,warnings=['Roof ventilation pattern is a prototype, not a thermal simulation. Plug access, elastic engagement and printability remain unverified.'])
+    result.update(joint_style=joint_style, lip_segments=snap.get('lip_segments', []))
     (out/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
     if not valid:

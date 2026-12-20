@@ -6,7 +6,7 @@ from geometry.split_model import generate_split
 from geometry.assembly_verification import detect_collision
 
 
-def generate_snap_fit(step_path, output='snap_fit_results', gap=0.35):
+def generate_snap_fit(step_path, output='snap_fit_results', gap=0.35, joint_style='external'):
     if not 0.2 <= gap <= 0.6:
         raise ValueError('Clip clearance must be between 0.2 and 0.6 mm.')
     out = Path(output)
@@ -28,18 +28,25 @@ def generate_snap_fit(step_path, output='snap_fit_results', gap=0.35):
     catch = prism([(-.3,-4.8),(1.2,-4.8),(1.2,-3.4),(-.3,-1.9)])
     clip = prism([(-.3,4),(reach+beam,4),(reach+beam,-7),
                   (reach,-7),(0.5,-5.15),(reach,-5.15),(reach,1.5),(-.3,1.5)])
+    if joint_style not in ('external', 'lip', 'lip_snap'):
+        raise ValueError('Unknown joint style')
+    segments = []
     positions = []
-    for face, radius, angle, offsets in [
-        ('x-',d['outer_width_mm']/2,180,[-15,15]),
-        ('y+',d['outer_length_mm']/2,90,[-25,25])]:
-        if any(c['face']==face for c in envelope['cutouts']):
-            raise ValueError('Prototype clip wall contains a connector opening.')
-        for u in offsets:
-            def place(part):
-                return part.translate((radius,u,z)).rotate((0,0,0),(0,0,1),angle)
-            lower = lower.union(place(catch))
-            upper = upper.union(place(clip))
-            positions.append(dict(face=face,local_offset_mm=u))
+    if joint_style != 'external':
+        from geometry.lip_joint_model import apply_lip_joint
+        lower, upper, segments = apply_lip_joint(lower, upper, envelope, z, joint_style == 'lip_snap')
+    else:
+        for face, radius, angle, offsets in [
+            ('x-',d['outer_width_mm']/2,180,[-15,15]),
+            ('y+',d['outer_length_mm']/2,90,[-25,25])]:
+            if any(c['face']==face for c in envelope['cutouts']):
+                raise ValueError('Prototype clip wall contains a connector opening.')
+            for u in offsets:
+                def place(part):
+                    return part.translate((radius,u,z)).rotate((0,0,0),(0,0,1),angle)
+                lower = lower.union(place(catch))
+                upper = upper.union(place(clip))
+                positions.append(dict(face=face,local_offset_mm=u))
     checks = {}
     for name, part in [('lower',lower),('upper',upper)]:
         solids = part.solids().vals()
@@ -47,6 +54,12 @@ def generate_snap_fit(step_path, output='snap_fit_results', gap=0.35):
     inter = detect_collision(lower,upper)
     valid = all(c['geometry_valid'] and not c['collision']['collision_detected'] for c in checks.values()) and not inter['collision_detected']
     result = dict(split_z_mm=z,clip_count=len(positions),clip_positions=positions,clearance_mm=gap,beam_thickness_mm=beam,checks=checks,inter_half_collision=inter,static_geometry_valid=valid,physical_snap_fit_verified=False,warnings=['External clips are a Pi 4 prototype. Elastic deformation, retention, fatigue, plug access and printability are not verified.'])
+    result.update(joint_style=joint_style, lip_segments=segments)
+    if joint_style != 'external':
+        result.pop('beam_thickness_mm')
+        result.pop('clearance_mm')
+        result['clip_positions'] = [dict(face=x['face'], local_offset_mm=u) for x in segments for u in x['detent_offsets_mm']]
+        result.update(clip_count=sum(x['detents'] for x in segments), warnings=['Recessed lip prototype; physical fit, retention and printing unverified.'])
     (out/'report.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
     if not valid:
