@@ -1,7 +1,7 @@
 {
   "enclosure_file": "verification/cases/F7_no_standoffs/enclosure.step",
   "lid_file": "verification/cases/F7_no_standoffs/lid.step",
-  "board_file": "../pixolid-demo-outputs/reference-models/raspberry-pi-4.step",
+  "board_file": "/home/claude/tum-pixolid-genai/pixolid-demo-outputs/reference-models/raspberry-pi-4.step",
   "input_format": "step",
   "placement": {
     "method": "centred (no screw-hole pattern found)",
@@ -238,9 +238,19 @@
     ],
     "tolerance_mm": 0.3
   },
+  "split_case": null,
   "manufacturability": {
     "watertight": true,
     "body_count": 1,
+    "min_whole_wall_mm": 2.0,
+    "min_local_wall_mm": null,
+    "local_thin_spots": 0,
+    "local_thin_spots_by_kind": {
+      "one height only": 0,
+      "opening edge": 0
+    },
+    "wall_samples": 231,
+    "thinnest_local_spots": [],
     "min_side_wall_mm": 2.0,
     "min_floor_mm": 2.0,
     "min_wall_mm": 2.0,
@@ -297,6 +307,9 @@
     "lid_hole_tolerance_mm": 0.3,
     "wall_fail_below_mm": 1.2,
     "wall_warn_below_mm": 1.6,
+    "local_wall_fail_below_mm": 0.8,
+    "local_wall_warn_below_mm": 1.2,
+    "halves_overlap_tolerance_mm3": 0.01,
     "clearance_fail_below_mm": 0.3,
     "clearance_warn_below_mm": 1.0,
     "bridge_fail_below_mm": 1.2,
@@ -307,7 +320,7 @@
     ],
     "overhang_angle_deg": 45.0
   },
-  "runtime_s": 3.9,
+  "runtime_s": 4.1,
   "findings": [
     {
       "level": "warn",

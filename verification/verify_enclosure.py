@@ -50,6 +50,12 @@ RULES = {
     "wall_fail_below_mm": MIN_WALL_THICKNESS_MM,  # 1.2 mm, 3 extrusion lines: same minimum as
                                                   # the generator and backend (geometry/checks.py)
     "wall_warn_below_mm": 1.6,            # 4 extrusion lines
+    # Local thinning (only next to an opening, or only at one height such as a joint lip):
+    # the rest of the wall is fine, so the limit is lower. Below 2 extrusion lines a feature
+    # has no inner and outer perimeter left and breaks easily.
+    "local_wall_fail_below_mm": 0.8,      # 2 extrusion lines
+    "local_wall_warn_below_mm": MIN_WALL_THICKNESS_MM,
+    "halves_overlap_tolerance_mm3": 0.01, # split cases: lower and upper half must not overlap
     "clearance_fail_below_mm": 0.3,       # board edge to inner wall
     "clearance_warn_below_mm": 1.0,       # 1 mm: empirical reference from Pixolid
     "bridge_fail_below_mm": 1.2,          # material left above a connector opening
@@ -440,30 +446,100 @@ def _first_segments(mesh, origins, directions):
     return segments
 
 
-def manufacturability(enclosure, lid, connectors_placed, pcb_info):
+WALL_LEVELS = (0.35, 0.55, 0.75, 0.92)   # sample heights, as a share of the part's height
+WALL_STEP_DEG = 5
+
+
+def wall_samples(mesh, centre_xy, part="case"):
+    """Side wall thickness: horizontal rays from the board centre, every 5 degrees, at four
+    heights. Each thin sample is classified, so that a whole wall that is too thin can be told
+    apart from local thinning that the design may intend:
+
+    - "one height only": at this angle the wall is thin at a single height and thicker at the
+      others (e.g. a joint lip or a groove);
+    - "opening edge": thin at several heights, but a ray within 10 degrees (at any height)
+      passes through an opening, so the sample is on the rim of an opening (e.g. a stepped
+      flare that makes room for plugs);
+    - "whole wall": thin at two or more heights at the same angle, away from openings.
+    Rays through openings find nothing and are skipped.
+    """
+    cx, cy = centre_xy
+    zmin, zmax = mesh.bounds[0][2], mesh.bounds[1][2]
+    n_ang = 360 // WALL_STEP_DEG
+    origins, directions, keys = [], [], []
+    for li, f in enumerate(WALL_LEVELS):
+        z = zmin + f * (zmax - zmin)
+        for ai in range(n_ang):
+            a = math.radians(ai * WALL_STEP_DEG)
+            origins.append([cx, cy, z])
+            directions.append([math.cos(a), math.sin(a), 0.0])
+            keys.append((li, ai, z))
+    segs = _first_segments(mesh, np.array(origins), np.array(directions))
+    grid = {}          # (level, angle) -> thickness, None (corner clip) or "open" (no material)
+    for (li, ai, z), seg in zip(keys, segs):
+        grid[(li, ai)] = (seg[0][2] if seg else "open"), z
+    limit = RULES["wall_fail_below_mm"]
+    samples = []
+    for (li, ai), (t, z) in grid.items():
+        if t is None or t == "open":
+            continue
+        kind = None
+        if t < limit:
+            # Within 10 degrees, at any height: an opening there means this is its rim
+            # (beside it, or the material above or below it).
+            neighbours = [grid[(lj, (ai + d) % n_ang)][0]
+                          for lj in range(len(WALL_LEVELS)) for d in (-2, -1, 0, 1, 2)]
+            thin_levels = sum(1 for lj in range(len(WALL_LEVELS))
+                              if isinstance(grid[(lj, ai)][0], float) and grid[(lj, ai)][0] < limit)
+            if thin_levels <= 1:
+                kind = "one height only"
+            elif "open" in neighbours:
+                kind = "opening edge"
+            else:
+                kind = "whole wall"
+        samples.append({"part": part, "thickness_mm": round(float(t), 3), "z_mm": round(float(z), 2),
+                        "angle_deg": ai * WALL_STEP_DEG, "kind": kind})
+    return samples
+
+
+def summarise_walls(samples):
+    """Split side wall samples into the whole-wall minimum and a list of local thin spots."""
+    whole = [s["thickness_mm"] for s in samples if s["kind"] in (None, "whole wall")]
+    local = sorted((s for s in samples if s["kind"] in ("opening edge", "one height only")),
+                   key=lambda s: s["thickness_mm"])
+    out = {"min_whole_wall_mm": min(whole) if whole else None,
+           "min_local_wall_mm": local[0]["thickness_mm"] if local else None,
+           "local_thin_spots": len(local),
+           "local_thin_spots_by_kind": {k: sum(1 for s in local if s["kind"] == k)
+                                        for k in ("one height only", "opening edge")},
+           "wall_samples": len(samples),
+           "thinnest_local_spots": local[:6]}
+    return out
+
+
+def manufacturability(enclosure, lid, connectors_placed, pcb_info, parts=None):
+    """parts: for a split case, {"lower": model, "upper": model}. Walls and printability are
+    then measured on each half; clearance and openings on the assembled case (enclosure)."""
     mesh = to_mesh(enclosure)
     box = mesh.bounds
     zmin, zmax = box[0][2], box[1][2]
-    cx, cy = pcb_info["centre_xy"]
     out = {}
+    part_meshes = {name: to_mesh(m) for name, m in parts.items()} if parts else {"case": mesh}
 
-    # 1. A printable part is one closed body.
-    bodies = mesh.split(only_watertight=False)
-    out["watertight"] = bool(mesh.is_watertight)
-    out["body_count"] = len(bodies)
+    # 1. A printable part is one closed body (each half of a split case on its own).
+    out["watertight"] = all(bool(m.is_watertight) for m in part_meshes.values())
+    out["body_count"] = max(len(m.split(only_watertight=False)) for m in part_meshes.values())
+    if parts:
+        out["parts"] = {name: {"watertight": bool(m.is_watertight),
+                               "body_count": len(m.split(only_watertight=False))}
+                        for name, m in part_meshes.items()}
 
-    # 2. Side wall thickness: horizontal rays from the board centre, every 5 degrees,
-    #    at four heights. Rays through openings find nothing and are skipped.
-    origins, directions = [], []
-    for f in (0.35, 0.55, 0.75, 0.92):
-        z = zmin + f * (zmax - zmin)
-        for deg in range(0, 360, 5):
-            a = math.radians(deg)
-            origins.append([cx, cy, z])
-            directions.append([math.cos(a), math.sin(a), 0.0])
-    origins, directions = np.array(origins), np.array(directions)
-    thickness = [seg[0][2] for seg in _first_segments(mesh, origins, directions)
-                 if seg and seg[0][2] is not None]
+    # 2. Side wall thickness, with local thinning told apart from a thin whole wall.
+    samples = []
+    for name, m in part_meshes.items():
+        samples += wall_samples(m, pcb_info["centre_xy"], name)
+    thickness = [s["thickness_mm"] for s in samples]
+    out.update(summarise_walls(samples))
     # 3. Floor thickness: vertical rays from above inside the board footprint; the lowest
     #    material segment is the floor (standoffs add to it, so the minimum is the floor).
     fx = np.linspace(pcb_info["footprint_min"][0] + 5, pcb_info["footprint_max"][0] - 5, 7)
@@ -547,27 +623,59 @@ def manufacturability(enclosure, lid, connectors_placed, pcb_info):
     size = mesh.extents
     if lid is not None:
         size = np.maximum(size, to_mesh(lid).extents)
+    if parts:   # each half is printed on its own
+        size = np.max([m.extents for m in part_meshes.values()], axis=0)
     sorted_size = sorted(size)
     out["size_mm"] = [round(float(v), 1) for v in mesh.extents]
     out["fits_build_volume"] = all(a <= b for a, b in zip(sorted_size, sorted(RULES["build_volume_mm"])))
 
     # 7. Overhangs, printed as it stands (floor on the bed): downward faces off the bed.
-    limit = -math.cos(math.radians(RULES["overhang_angle_deg"]))
-    centres = mesh.triangles_center
-    down = (mesh.face_normals[:, 2] < limit) & (centres[:, 2] > zmin + 0.05)
-    out["overhang_area_mm2"] = round(float(mesh.area_faces[down].sum()), 1)
+    #    A split case: the lower half as it stands; the upper half is usually printed upside
+    #    down (its top on the bed), so its downward faces are measured after flipping it.
+    def overhang(m, flip=False):
+        normals_z = -m.face_normals[:, 2] if flip else m.face_normals[:, 2]
+        centres_z = m.triangles_center[:, 2]
+        off_bed = (centres_z < m.bounds[1][2] - 0.05) if flip else (centres_z > m.bounds[0][2] + 0.05)
+        limit = -math.cos(math.radians(RULES["overhang_angle_deg"]))
+        return round(float(m.area_faces[(normals_z < limit) & off_bed].sum()), 1)
+    if parts:
+        out["overhang_area_by_part_mm2"] = {name: overhang(m, flip=(name == "upper"))
+                                            for name, m in part_meshes.items()}
+        out["overhang_area_mm2"] = round(sum(out["overhang_area_by_part_mm2"].values()), 1)
+    else:
+        out["overhang_area_mm2"] = overhang(mesh)
     return out
 
 
 # ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
-def verify(enclosure_path, board_path, lid_path=None, board_id="raspberry_pi_4"):
+def verify(enclosure_path, board_path, lid_path=None, board_id="raspberry_pi_4", upper_path=None):
+    """upper_path: for a case split into a lower and an upper half (snap fit, lip joint),
+    the upper half in the same coordinates as the lower half (enclosure_path). The board is
+    then checked against the assembled case, and walls and printability on each half."""
     started = time.time()
     board_data = get_board_data(board_id)
     enclosure, source = load_model(enclosure_path)
+    if upper_path and lid_path:
+        raise ValueError("Give either a lid (--lid) or an upper half (--upper), not both.")
     lid, lid_source = (load_model(lid_path) if lid_path else (None, None))
     board = load_board_step(board_path)
+
+    split = None
+    parts = None
+    if upper_path:
+        upper, upper_source = load_model(upper_path)
+        if source != "step" or upper_source != "step":
+            raise ValueError("A split case needs both halves as STEP files.")
+        lower = enclosure
+        overlap = lower.intersect(upper)
+        overlap_mm3 = round(sum(s.Volume() for s in overlap.solids().vals()), 3)
+        split = {"upper_file": str(upper_path),
+                 "halves_overlap_mm3": overlap_mm3,
+                 "halves_collision_free": overlap_mm3 <= RULES["halves_overlap_tolerance_mm3"]}
+        parts = {"lower": lower, "upper": upper}
+        enclosure = lower.union(upper)   # the assembled case: placement, fit and openings
 
     enclosure_holes = find_vertical_holes(enclosure) if source == "step" else []
     best, tried, pcb_box, board_holes = place_board(enclosure, board, board_data, enclosure_holes)
@@ -611,7 +719,7 @@ def verify(enclosure_path, board_path, lid_path=None, board_id="raspberry_pi_4")
                                   "normal": _rotate_xy(normal, angle),
                                   "z_top": translation[2] + b.zmax,
                                   "z_bottom": translation[2] + b.zmin})
-    make = manufacturability(enclosure, lid, placed_connectors, pcb_info)
+    make = manufacturability(enclosure, lid, placed_connectors, pcb_info, parts)
     validity = validate_cad_geometry(enclosure, expected_solids=len(enclosure.solids().vals()))
 
     report = {
@@ -631,6 +739,7 @@ def verify(enclosure_path, board_path, lid_path=None, board_id="raspberry_pi_4")
         "mounting_holes": mounting,
         "connector_access": access,
         "lid": lid_result,
+        "split_case": split,
         "manufacturability": make,
         "rules": {k: list(v) if isinstance(v, tuple) else v for k, v in RULES.items()},
         "runtime_s": round(time.time() - started, 1),
@@ -646,6 +755,10 @@ def verify(enclosure_path, board_path, lid_path=None, board_id="raspberry_pi_4")
         "Heat, airflow, cables inside the case.",
         "Board placement assumes the case stands upright and the board lies flat on its supports.",
     ]
+    if split:
+        report["not_checked"].append(
+            "Split case: whether the snap fit or lip actually holds and comes apart again "
+            "(only the geometry of the two halves is checked, not the strength of the joint).")
     return report
 
 
@@ -687,14 +800,33 @@ def findings(r):
             add("fail", "Lid screws", f"Lid screw holes are up to {worst} mm off the case holes.")
         elif not l.get("fasteners_verifiable"):
             add("warn", "Lid screws", l["fastener_note"])
+    sc = r.get("split_case")
+    if sc and not sc["halves_collision_free"]:
+        add("fail", "Split case", f"The lower and upper half overlap by {sc['halves_overlap_mm3']} mm³.")
     k = r["manufacturability"]
     if not k["watertight"] or k["body_count"] != 1:
         add("fail", "Printability", f"Mesh is not one closed body (watertight={k['watertight']}, bodies={k['body_count']}).")
-    w = k["min_wall_mm"]
+    # Whole walls (and the floor) against the full minimum; local thinning against a lower one.
+    whole = [v for v in (k.get("min_whole_wall_mm"), k.get("min_floor_mm")) if v is not None]
+    w = min(whole) if whole else None
     if w is not None and w < RULES["wall_fail_below_mm"]:
         add("fail", "Wall thickness", f"Thinnest wall is {w} mm (minimum {RULES['wall_fail_below_mm']} mm).")
     elif w is not None and w < RULES["wall_warn_below_mm"]:
         add("warn", "Wall thickness", f"Thinnest wall is {w} mm (recommended {RULES['wall_warn_below_mm']} mm).")
+    lw = k.get("min_local_wall_mm")
+    if lw is not None and lw < RULES["local_wall_warn_below_mm"]:
+        spot = k["thinnest_local_spots"][0]
+        where = (f"{spot['kind']}, {spot['part']}, at {spot['angle_deg']}° from the board centre, "
+                 f"z = {spot['z_mm']} mm")
+        kinds = ", ".join(f"{n} {kind}" for kind, n in k["local_thin_spots_by_kind"].items() if n)
+        text = (f"Wall is locally {lw} mm thin (thinnest: {where}). Thin samples below "
+                f"{RULES['local_wall_warn_below_mm']} mm: {kinds}, of {k['wall_samples']}. "
+                f"Whole walls are {k['min_whole_wall_mm']} mm.")
+        if lw < RULES["local_wall_fail_below_mm"]:
+            add("fail", "Local thinning", text + f" Below {RULES['local_wall_fail_below_mm']} mm "
+                                                 "(2 extrusion lines) such a feature breaks easily.")
+        else:
+            add("warn", "Local thinning", text + " Check this spot on the print.")
     c = k["min_clearance_mm"]
     if c is not None and c <= 0:
         add("fail", "Clearance", "The board edge is inside the wall: the cavity is too small.")
@@ -729,9 +861,14 @@ def markdown_summary(r):
                                        if r["mounting_holes"]["verifiable"] else "not verifiable"),
               "- Connectors: " + ", ".join(f"{a['connector']} {'open' if a['accessible'] else 'BLOCKED'}"
                                            for a in r["connector_access"]),
-              f"- Thinnest wall {k['min_wall_mm']} mm (side {k['min_side_wall_mm']}, floor {k['min_floor_mm']})",
+              f"- Thinnest wall {k['min_wall_mm']} mm (side {k['min_side_wall_mm']}, floor {k['min_floor_mm']}); "
+              f"whole walls {k.get('min_whole_wall_mm')} mm, local thinning {k.get('min_local_wall_mm')} mm "
+              f"at {k.get('local_thin_spots', 0)} of {k.get('wall_samples', 0)} samples",
               f"- Board-to-wall clearance: {k['board_to_wall_clearance_mm']} mm",
               f"- Size {k['size_mm']} mm, overhang area {k['overhang_area_mm2']} mm²"]
+    if r.get("split_case"):
+        lines.append(f"- Split case: halves overlap {r['split_case']['halves_overlap_mm3']} mm³; "
+                     f"overhang by part {k.get('overhang_area_by_part_mm2')} mm² (upper half measured upside down)")
     if r["lid"]:
         l = r["lid"]
         lines.append(f"- Lid: collision-free {l['collision_free']}, screw holes aligned {l.get('fasteners_aligned')}")
@@ -754,10 +891,12 @@ def main():
     parser.add_argument("enclosure", help="enclosure file (.step, .stp or .stl)")
     parser.add_argument("--board", required=True, help="Raspberry Pi 4 STEP file")
     parser.add_argument("--lid", help="optional lid file in the same coordinates as the enclosure")
+    parser.add_argument("--upper", help="for a case split into two halves: the upper half (STEP) "
+                                        "in the same coordinates; the enclosure is then the lower half")
     parser.add_argument("--out", default="verification_results", help="folder for the reports")
     args = parser.parse_args()
 
-    report = verify(args.enclosure, args.board, args.lid)
+    report = verify(args.enclosure, args.board, args.lid, upper_path=args.upper)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     stem = Path(args.enclosure).stem

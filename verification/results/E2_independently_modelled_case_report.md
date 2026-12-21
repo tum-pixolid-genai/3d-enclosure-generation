@@ -2,7 +2,7 @@
 
 **Verdict: pass with warnings**
 
-Board placed by screw-hole pattern, rotated 90°, translation [120.0, 35.0, 10.0] mm. Runtime 2.3 s.
+Board placed by screw-hole pattern, rotated 90°, translation [120.0, 35.0, 10.0] mm. Runtime 2.4 s.
 
 | Level | Check | Finding |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Board placed by screw-hole pattern, rotated 90°, translation [120.0, 35.0, 10.0
 - Collision volume: 0 mm³
 - Mounting holes: max deviation 0.0 mm
 - Connectors: Ethernet open, USB 2.0 / 3.0 (lower pair) open, USB 2.0 / 3.0 (upper pair) open, USB-C power open, micro-HDMI 0 open, micro-HDMI 1 open, audio jack open
-- Thinnest wall 2.5 mm (side 2.5, floor 2.5)
+- Thinnest wall 2.5 mm (side 2.5, floor 2.5); whole walls 2.5 mm, local thinning None mm at 0 of 240 samples
 - Board-to-wall clearance: {'x-': 1.5, 'x+': 1.5, 'y-': 1.5, 'y+': 3.5} mm
 - Size [66.0, 93.0, 27.5] mm, overhang area 209.7 mm²
 

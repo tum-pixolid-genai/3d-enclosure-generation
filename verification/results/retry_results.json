@@ -298,6 +298,7 @@
         "failed_checks": [
           "Collision",
           "Connector access",
+          "Local thinning",
           "Wall thickness"
         ],
         "false_success": false,

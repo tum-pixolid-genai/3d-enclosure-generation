@@ -32,6 +32,7 @@
           "Clearance",
           "Collision",
           "Connector access",
+          "Local thinning",
           "Mounting holes",
           "Printability",
           "Wall thickness"
@@ -272,6 +273,7 @@
           "Clearance",
           "Collision",
           "Connector access",
+          "Local thinning",
           "Printability",
           "Wall thickness"
         ],
@@ -825,6 +827,7 @@
           "Collision",
           "Connector access",
           "Lid screws",
+          "Local thinning",
           "Mounting holes",
           "Wall thickness"
         ],
@@ -899,6 +902,7 @@
           "Collision",
           "Connector access",
           "Lid",
+          "Local thinning",
           "Wall thickness"
         ],
         "false_success": false,
@@ -1488,6 +1492,7 @@
           "Connector access",
           "Lid",
           "Lid screws",
+          "Local thinning",
           "Mounting holes",
           "Wall thickness"
         ],
@@ -1758,6 +1763,7 @@
           "Clearance",
           "Collision",
           "Connector access",
+          "Local thinning",
           "Mounting holes",
           "Printability",
           "Wall thickness"
@@ -1866,6 +1872,7 @@
           "Connector access",
           "Lid",
           "Lid screws",
+          "Local thinning",
           "Mounting holes",
           "Printability",
           "Wall thickness"
@@ -2637,6 +2644,7 @@
           "Collision",
           "Connector access",
           "Lid screws",
+          "Local thinning",
           "Wall thickness"
         ],
         "false_success": false,

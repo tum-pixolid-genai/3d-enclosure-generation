@@ -19,6 +19,11 @@ pip install trimesh rtree        # once, in addition to the backend requirements
 python -m verification.verify_enclosure path/to/enclosure.step --lid path/to/lid.step \
     --board ../pixolid-demo-outputs/reference-models/raspberry-pi-4.step --out verification_results
 
+# a case split into a lower and an upper half (snap fit, lip joint): give the lower half as the
+# enclosure and the upper half with --upper (both STEP, same coordinates)
+python -m verification.verify_enclosure path/to/lower.step --upper path/to/upper.step \
+    --board ../pixolid-demo-outputs/reference-models/raspberry-pi-4.step --out verification_results
+
 # all test cases: builds the models in verification/cases/, writes verification/results/
 python -m verification.failure_cases --board ../pixolid-demo-outputs/reference-models/raspberry-pi-4.step
 # optional: also check a case made by the current pipeline
@@ -33,12 +38,14 @@ about 30 to 40 s, because the mesh has to be turned into a solid first.
 
 | Check | How | Fails when |
 | --- | --- | --- |
-| Placement | Board holes are matched to vertical screw holes in the case (any 90° turn); the board is lowered onto whatever is under it. Without a hole pattern (STL) the board is centred. | The board can only sit on a wall, or nothing is under it |
+| Placement | Board holes are matched to vertical screw holes in the case (any 90° turn); the board is lowered onto whatever is under it. Without a hole pattern (STL) the board is centred. A split case is placed in the assembled case (both halves). | The board can only sit on a wall, or nothing is under it |
 | Collision | Overlap volume between board and case | > 0.01 mm³ |
 | Mounting holes | Board hole centres vs. case hole centres | > 0.3 mm apart |
 | Connector access | A box the size of each connector face is extended outwards from the PCB edge; case or lid material in it blocks the plug | Any material in the way |
 | Lid | Lid vs. board and case; lid screw holes vs. case holes | Overlap, or holes > 0.3 mm apart |
-| Wall thickness | Rays through side walls and floor, measured perpendicular to the wall | < 1.2 mm, the generator's own minimum `MIN_WALL_THICKNESS_MM` (warning < 1.6 mm) |
+| Split case | Lower vs. upper half (with `--upper`); walls, printability and overhangs are measured on each half, the upper half upside down as it is printed | Halves overlap > 0.01 mm³ |
+| Wall thickness | Rays through side walls (4 heights, every 5°) and floor, measured perpendicular to the wall | A whole wall or the floor < 1.2 mm, the generator's own minimum `MIN_WALL_THICKNESS_MM` (warning < 1.6 mm) |
+| Local thinning | Thin samples that are thin at one height only (a joint lip, a groove) or that sit on the rim of an opening (a stepped flare for plugs) are reported separately, with where they are | < 0.8 mm, 2 extrusion lines (warning < 1.2 mm) |
 | Board-to-wall clearance | Rays from the PCB edges to the inner wall | < 0.3 mm (warning < 1.0 mm, Pixolid's empirical reference) |
 | Thin bridges | Material left above each connector opening | < 1.2 mm |
 | Printable body | Mesh is closed and in one piece | Not watertight or several bodies |
@@ -48,7 +55,7 @@ about 30 to 40 s, because the mesh has to be turned into a solid first.
 The limits are in `RULES` at the top of `verify_enclosure.py`. They are common FDM guidelines for a
 0.4 mm nozzle, not standards, and should be tuned to the printer that is actually used.
 
-## Results (2026-11-28, rerun 2026-12-17)
+## Results (2026-11-28, rerun 2026-12-17 and 2026-12-21)
 
 Each broken case changes one thing in the correct reference case. Full table:
 `results/failure_cases.md`; one report per case in `results/`.
@@ -70,6 +77,27 @@ it by also opening connectors that come within 0.6 mm of the wall.
 
 Two side effects showed up in F2 and F4: when the case gets narrower, the lid screw bosses move
 inwards and cut into the USB and Ethernet openings. They are reported as collisions.
+
+## Split cases (2026-12-21)
+
+Shanning's newer cases are split into a lower and an upper half that snap together. The first
+version of this check treated the lower half as the whole case: the board sits above the middle of
+the lower half, so it reported "board on a wall" although the assembled case fits. And it reported
+every thin spot as a thin wall, although some are intended. Both are fixed: `--upper` checks the
+board against the assembled case, and local thinning is told apart from a thin whole wall.
+
+Reports: `results/SPLIT_42596ba_snap_fit_report.*` and `results/SPLIT_46b0e4b_lip_joint_report.*`.
+
+| Design (commit) | Verdict | What it found |
+| --- | --- | --- |
+| Snap fit, external clips (`42596ba`, 2026-12-17) | pass with warnings | Fit, holes, all 7 connectors and halves collision-free. Walls 2.0 mm; locally 1.0 mm on the rim of the openings (the stepped flare that makes room for plugs, intended). |
+| Recessed lip with snap beads (`46b0e4b`, 2026-12-20) | **fail** | Fit, holes, connectors and halves fine, but the locating lip is 0.65 mm thin (63 of 465 wall samples, all at one height), below 2 extrusion lines. |
+
+Replying to this finding on 2026-12-21, Shanning said that a part also broke in that day's print
+test and that this spot needs to be changed.
+
+Both checks use the Raspberry Pi 4 reference STEP. A real board that differs from the model is not
+detected (see "Not checked").
 
 ## Retry
 
@@ -103,7 +131,7 @@ An LLM repair step can replace `repair()` later.
 | Thin bridge | open the wall above the opening to the top edge |
 | Connector access | cut openings; then also open connectors up to 0.6 / 1.2 mm from the wall; then enlarge a short cavity so the lid screw bosses clear the openings |
 
-### Results (2026-11-28, rerun 2026-12-17)
+### Results (2026-11-28, rerun 2026-12-17 and 2026-12-21)
 
 | Set | Pass on 1st attempt | Pass after retry | Avg. attempts | False successes |
 | --- | --- | --- | --- | --- |
@@ -130,6 +158,10 @@ How to read this:
   counts above stayed the same, but under the old rule 9 final designs (seed 7: R02, R15, R20;
   seed 11: R10, R11, R12, R16, R22, R25) passed with 1.0 mm walls. They are now repaired to 2.0 mm.
   The failure cases are unchanged: all 8 defects are still caught.
+- 2026-12-21: rerun after adding split cases and the local-thinning check. Every count, attempt
+  number and final verdict is identical. Designs that start with 0.6 mm walls now also list
+  "Local thinning" among their first failures (the walls are thin next to the openings too); the
+  repair is the same.
 
 Files: `results/retry_results.*`, `results/retry_random_seed7.*`, `results/retry_random_seed11.*`
 (`.json` holds every attempt with its parameters, self-check, verdict and repairs).
@@ -143,6 +175,11 @@ Files: `results/retry_results.*`, `results/retry_random_seed7.*`, `results/retry
 - Cases lying on their side, boards mounted upside down or at angles other than 90° steps.
 - Boards other than the Raspberry Pi 4 (the connector names are for the Pi 4 reference STEP; the
   rest only needs the board's STEP and hole positions in `geometry/board_data.py`).
+- Whether the board model matches the physical board. Every check runs against the board STEP it
+  is given. A Raspberry Pi 5, for example, has the same size and the same four mounting holes as a
+  Pi 4, but its Ethernet and USB ports are swapped and it has no audio jack: a case that passes
+  with the Pi 4 model can still not fit a Pi 5. Record which board is used for each print test.
+- Whether a snap fit or lip joint holds and comes apart again: only its geometry is checked.
 - Real third-party files: E2 and E3 were modelled here with different code to stand in for them.
   A downloaded case (CC0 or CC-BY only, recorded in the `shape_register.csv` of the blind-test
   protocol) is the next test.

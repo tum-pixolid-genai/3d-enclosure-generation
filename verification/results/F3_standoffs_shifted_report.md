@@ -2,7 +2,7 @@
 
 **Verdict: fail**
 
-Board placed by centred (no screw-hole pattern found), rotated 0°, translation [-42.5, -28.0, -6.8] mm. Runtime 3.1 s.
+Board placed by centred (no screw-hole pattern found), rotated 0°, translation [-42.5, -28.0, -6.8] mm. Runtime 3.0 s.
 
 | Level | Check | Finding |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Board placed by centred (no screw-hole pattern found), rotated 0°, translation 
 - Collision volume: 0 mm³
 - Mounting holes: max deviation 2.0 mm
 - Connectors: Ethernet open, USB 2.0 / 3.0 (lower pair) open, USB 2.0 / 3.0 (upper pair) open, USB-C power open, micro-HDMI 0 open, micro-HDMI 1 open, audio jack open
-- Thinnest wall 2.0 mm (side 2.0, floor 2.0)
+- Thinnest wall 2.0 mm (side 2.0, floor 2.0); whole walls 2.0 mm, local thinning None mm at 0 of 231 samples
 - Board-to-wall clearance: {'x-': 1.0, 'x+': 1.0, 'y-': 1.0, 'y+': 1.0} mm
 - Size [100.0, 63.0, 23.6] mm, overhang area 158.8 mm²
 - Lid: collision-free True, screw holes aligned True
